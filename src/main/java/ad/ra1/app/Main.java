@@ -9,7 +9,7 @@ import ad.ra1.servicio.InventarioException;
 import ad.ra1.servicio.ServicioInventario;
 import ad.ra1.servicio.ServicioInventario.Metodo;
 import ad.ra1.xml.EscritorXml;
-import ad.ra1.xml.LectorXml;
+import ad.ra1.xml.LectorJugadoresXml; // Lee y consulta el XML de jugadores de Golea.
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -48,7 +48,7 @@ public class Main {
                 System.out.println("===== INVENTARIO - RA1 Acceso a Datos =====");
                 System.out.println("1. Golea: ficheros y directorios           (criterio a)");
                 System.out.println("2. Golea: acceso a ficheros de jugadores   (criterio b)");
-                System.out.println("3. Leer XML: DOM, SAX, StAX y XPath        (criterio c)");
+                System.out.println("3. Golea: leer XML con DOM, StAX y XPath   (criterio c)");
                 System.out.println("4. Escribir y modificar XML                (criterio d)");
                 System.out.println("5. Convertir XML a HTML, CSV y JSON        (criterio e)");
                 System.out.println("6. Excepciones: casos de error             (criterio f)");
@@ -251,18 +251,43 @@ public class Main {
 
     // ------------------------------------------------------------------ c
     private static void demoLecturaXml() throws Exception {
-        LectorXml lector = new LectorXml();
-        System.out.println("-- Fecha del inventario (XPath): " + lector.leerFecha(INVENTARIO));
+        Path fichero = DATOS.resolve("jugadores.xml");
+        LectorJugadoresXml lector = new LectorJugadoresXml();
+        System.out.println("-- Lectura de " + fichero + " --");
+        List<Jugador> dom = lector.leerConDom(fichero);
+        List<Jugador> stax = lector.leerConStax(fichero);
+        for (Jugador jugador : dom) {
+            System.out.println("  " + jugador);
+        }
 
-        List<Producto> dom = servicio.cargar(INVENTARIO, Metodo.DOM);
-        List<Producto> sax = servicio.cargar(INVENTARIO, Metodo.SAX);
-        List<Producto> stax = servicio.cargar(INVENTARIO, Metodo.STAX);
-        System.out.println("DOM: " + dom.size() + " productos | SAX: " + sax.size() + " | StAX: " + stax.size());
-        System.out.println("¿Los tres métodos devuelven lo mismo? " + (dom.equals(sax) && sax.equals(stax)));
-        dom.forEach(p -> System.out.println("  " + p));
+        boolean coinciden = dom.size() == stax.size();
+        for (int i = 0; coinciden && i < dom.size(); i++) {
+            coinciden = mismosDatos(dom.get(i), stax.get(i));
+        }
+        System.out.println("DOM: " + dom.size() + " jugadores | StAX: " + stax.size() + " jugadores");
+        System.out.println("¿Coinciden todos los campos en el mismo orden? " + (coinciden ? "Sí" : "No"));
+        for (Jugador jugador : dom) {
+            if (jugador.getPosicion().contains("&")) {
+                System.out.println("Texto recuperado de XML: " + jugador.getPosicion());
+            }
+        }
 
-        System.out.println("-- XPath: productos de más de 50 € --");
-        lector.filtrarPorPrecioMinimo(INVENTARIO, new BigDecimal("50")).forEach(p -> System.out.println("  " + p.nombre() + " (" + p.precio() + ")"));
+        int id = 3;
+        System.out.println("-- XPath: jugador con id " + id + " --");
+        Jugador encontrado = lector.buscarPorId(fichero, id);
+        if (encontrado == null) {
+            System.out.println("No se encontró ningún jugador con ese id.");
+        } else {
+            System.out.println("  " + encontrado);
+        }
+
+        int edadMinima = 23;
+        System.out.println("-- XPath: jugadores de más de " + edadMinima + " años --");
+        List<Jugador> mayores = lector.filtrarPorEdadMinima(fichero, edadMinima);
+        for (Jugador jugador : mayores) {
+            System.out.println("  " + jugador.getNombre() + " | edad " + jugador.getEdad());
+        }
+        System.out.println("Jugadores encontrados: " + mayores.size());
     }
 
     // ------------------------------------------------------------------ d

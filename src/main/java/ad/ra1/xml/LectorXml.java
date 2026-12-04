@@ -61,10 +61,11 @@ public class LectorXml {
                 Integer.parseInt(texto(e, "stock")));
     }
 
-    private static String texto(Element padre, String hijo) {
+    // Recupera el texto de un elemento hijo tanto para el inventario como para Golea.
+    static String texto(Element padre, String hijo) {
         NodeList lista = padre.getElementsByTagName(hijo);
         if (lista.getLength() == 0) {
-            throw new IllegalArgumentException("Falta el elemento <" + hijo + "> en un producto");
+            throw new IllegalArgumentException("Falta el elemento <" + hijo + "> en un " + padre.getTagName());
         }
         Node nodo = lista.item(0);
         return nodo.getTextContent().trim();

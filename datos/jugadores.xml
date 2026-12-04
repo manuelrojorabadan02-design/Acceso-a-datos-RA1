@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jugadores>
+    <jugador id="1">
+        <nombre>Vega Salcedo</nombre>
+        <posicion>Defensa &amp; lateral</posicion>
+        <dorsal>4</dorsal>
+        <edad>23</edad>
+        <cuotaMensual>25.50</cuotaMensual>
+    </jugador>
+    <jugador id="2">
+        <nombre>Leo Ribera</nombre>
+        <posicion>Centrocampista</posicion>
+        <dorsal>8</dorsal>
+        <edad>24</edad>
+        <cuotaMensual>27.75</cuotaMensual>
+    </jugador>
+    <jugador id="3">
+        <nombre>Nora Campos</nombre>
+        <posicion>Delantera</posicion>
+        <dorsal>11</dorsal>
+        <edad>21</edad>
+        <cuotaMensual>26.25</cuotaMensual>
+    </jugador>
+    <jugador id="4">
+        <nombre>Álex Valdés</nombre>
+        <posicion>Portero</posicion>
+        <dorsal>1</dorsal>
+        <edad>26</edad>
+        <cuotaMensual>24.50</cuotaMensual>
+    </jugador>
+    <jugador id="5">
+        <nombre>Irene Soto</nombre>
+        <posicion>Defensa</posicion>
+        <dorsal>5</dorsal>
+        <edad>22</edad>
+        <cuotaMensual>25.00</cuotaMensual>
+    </jugador>
+    <jugador id="6">
+        <nombre>Hugo Méndez</nombre>
+        <posicion>Delantero</posicion>
+        <dorsal>9</dorsal>
+        <edad>25</edad>
+        <cuotaMensual>28.00</cuotaMensual>
+    </jugador>
+</jugadores>

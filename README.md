@@ -3,13 +3,13 @@
 **Alumno** · Manuel Rojo Rabadán  
 **Curso** · 2.º DAM
 
-Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, y las formas de acceso a ficheros en las opciones 2 y 7. Las opciones 3 a 6 siguen siendo ejemplos del proyecto de referencia.
+Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, las formas de acceso a ficheros en las opciones 2 y 7, y la lectura de XML en la opción 3. Las opciones 4 a 6 siguen siendo ejemplos del proyecto de referencia.
 
 ## Ejecución
 
 1. Abrir [`pom.xml`](pom.xml) como proyecto Maven en IntelliJ IDEA y recargar el proyecto con **Load Maven Changes** para resolver las dependencias.
 2. Ejecutar [`ad.ra1.app.Main`](src/main/java/ad/ra1/app/Main.java) con la raíz del proyecto como directorio de trabajo (*Working directory*). Es la carpeta donde están el README y el `pom.xml`.
-3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
+3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores, la `3` lee y consulta el XML y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
 
 IntelliJ tiene configurado el JDK 21 y Maven compila para Java 21 según el `pom.xml`. El programa usa la biblioteca estándar de Java y JUnit 6.1.3 se utiliza solo en las pruebas. Los archivos generados se guardan en `salida/`, excluida de Git salvo su archivo `.gitkeep`. Las capturas se guardan en `evidencias/`, en la raíz del proyecto.
 
@@ -152,7 +152,34 @@ El proyecto compiló con Java 21 y las 52 pruebas existentes pasaron al ejecutar
 
 ## c) Lectura de XML
 
-Pendiente de adaptar a Golea.
+### Fichero y modelo
+
+En la opción 3 de [`Main`](src/main/java/ad/ra1/app/Main.java) leo [`datos/jugadores.xml`](datos/jugadores.xml). La raíz `<jugadores>` contiene seis elementos `<jugador>`. El identificador va como atributo `id` en la etiqueta de apertura. El nombre, la posición, el dorsal, la edad y la cuota mensual son elementos hijos cuyo valor está en el texto entre las etiquetas. La posición de Vega Salcedo se escribe como `Defensa &amp; lateral` en disco y se recupera como `Defensa & lateral`.
+
+[`LectorJugadoresXml`](src/main/java/ad/ra1/xml/LectorJugadoresXml.java) reutiliza el modelo [`Jugador`](src/main/java/ad/ra1/modelo/Jugador.java). El identificador, el dorsal y la edad se convierten a `int` y la cuota a `double`. Ambos analizadores parten de [`XmlSeguro`](src/main/java/ad/ra1/xml/XmlSeguro.java), que bloquea el acceso externo. DOM rechaza la declaración `DOCTYPE` por configuración y StAX también la rechaza al detectar el evento correspondiente, antes de leer los jugadores.
+
+### DOM, StAX y consultas XPath
+
+Con `leerConDom` cargo el XML como un árbol en memoria, recorro los elementos de la raíz y convierto cada jugador. Con `leerConStax` voy pidiendo eventos al analizador, leo el atributo al encontrar la apertura del jugador y recojo el texto de cada elemento hijo. El lector StAX se cierra en `finally` y el flujo del fichero con `try-with-resources`. Las dos lecturas devuelven una lista en memoria. La opción 3 compara los seis campos de cada jugador, en el mismo orden, y muestra que coinciden los seis registros.
+
+Las consultas XPath se evalúan sobre el árbol DOM. Uso expresiones fijas y una clase que entrega el valor numérico de cada variable solicitada por XPath.
+
+| Consulta | Expresión | Resultado de la demostración |
+| --- | --- | --- |
+| Buscar por el atributo `id` | `/jugadores/jugador[number(@id) = $id]` | Con `id = 3` se obtiene a Nora Campos. |
+| Filtrar por edad estrictamente mayor | `/jugadores/jugador[number(edad) > $minimo]` | Con `minimo = 23` se obtienen Leo Ribera (24), Álex Valdés (26) y Hugo Méndez (25). |
+
+En la captura, DOM y StAX recuperan seis jugadores y coinciden en todos sus campos. La consola muestra `Defensa & lateral`. La consulta por ID 3 devuelve a Nora Campos y el filtro de edad mayor de 23 años devuelve a Leo Ribera, Álex Valdés y Hugo Méndez.
+
+![Lectura de seis jugadores con DOM y StAX y resultados de las dos consultas XPath](evidencias/AD-1.c_lectura.png)
+
+### Elección para un XML de 2 GB
+
+Elegiría StAX porque procesa el fichero según avanza y evita mantener el árbol completo que construye DOM. Aun así, en esta práctica la lista crece con cada objeto `Jugador`, aunque el analizador consuma poca memoria. Para procesar 2 GB con poca memoria, trataría cada registro al llegar, por ejemplo para contarlo o enviarlo a otro destino, y seguiría con el siguiente sin conservarlos todos.
+
+### Comprobaciones
+
+Con Java 21 y `mvn -o test` pasaron las 52 pruebas existentes. En una comprobación adicional comparé los seis campos de los seis jugadores entre DOM y StAX, comprobé la recuperación de `&` y verifiqué los resultados de ambas consultas. Con archivos temporales comprobé que ambos lectores rechazan un XML mal formado y un `DOCTYPE`, incluso cuando la declaración incluye un identificador externo sin destino de archivo ni de red.
 
 ## d) Escritura y modificación de XML
 

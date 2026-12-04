@@ -36,6 +36,7 @@ public final class XmlSeguro {
         DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
         f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
         f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        f.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         f.setXIncludeAware(false);
         f.setExpandEntityReferences(false);
         return f;
@@ -49,11 +50,16 @@ public final class XmlSeguro {
         return f;
     }
 
-    /** Fábrica StAX segura. */
+    /**
+     * Crea una fábrica StAX sin procesamiento de DTD ni acceso a entidades externas.
+     * El lector puede recibir un evento DTD igualmente. Quien recorre los eventos
+     * puede rechazarlo de forma explícita aunque la fábrica no procese la declaración.
+     */
     public static XMLInputFactory fabricaStax() {
         XMLInputFactory f = XMLInputFactory.newFactory();
         f.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         f.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        f.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         return f;
     }
 
