@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jugadores>
+    <jugador id="1">
+        <nombre>Vega Salcedo</nombree>
+        <posicion>Defensa</posicion>
+        <dorsal>4</dorsal>
+        <edad>23</edad>
+        <cuotaMensual>25.50</cuotaMensual>
+    </jugador>
+</jugadores>

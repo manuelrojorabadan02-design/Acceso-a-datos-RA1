@@ -4,16 +4,13 @@ import ad.ra1.ficheros.AccesoJugadores; // Convierte el CSV y maneja el binario 
 import ad.ra1.ficheros.BenchmarkLectura;
 import ad.ra1.ficheros.GestorFicheros;
 import ad.ra1.modelo.Jugador; // Representa los datos de cada jugador en memoria.
-import ad.ra1.modelo.Producto;
-import ad.ra1.servicio.InventarioException;
-import ad.ra1.servicio.ServicioInventario;
-import ad.ra1.servicio.ServicioInventario.Metodo;
+import ad.ra1.servicio.GoleaException; // Expone el mensaje público de la opción 6.
+import ad.ra1.servicio.ServicioGolea; // Traduce los fallos y los registra en un fichero.
 import ad.ra1.xml.ConversorXml; // Transforma XML con XSLT y exporta los jugadores a JSON.
 import ad.ra1.xml.EscritorJugadoresXml; // Genera y modifica el XML de jugadores.
 import ad.ra1.xml.LectorJugadoresXml; // Lee y consulta el XML de jugadores de Golea.
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -31,11 +28,9 @@ public class Main {
 
     private static final Path DATOS = Path.of("datos");
     private static final Path SALIDA = Path.of("salida");
-    private static final Path INVENTARIO = DATOS.resolve("inventario.xml");
 
     private static final GestorFicheros gestor = new GestorFicheros();
     private static final AccesoJugadores acceso = new AccesoJugadores();
-    private static final ServicioInventario servicio = new ServicioInventario();
 
     /**
      * Abre el menú RA1 y comparte un único Scanner para leer opciones y pausas.
@@ -53,7 +48,7 @@ public class Main {
                 System.out.println("3. Golea: leer XML con DOM, StAX y XPath   (criterio c)");
                 System.out.println("4. Golea: escribir y modificar XML         (criterio d)");
                 System.out.println("5. Golea: convertir XML a HTML, CSV y JSON (criterio e)");
-                System.out.println("6. Excepciones: casos de error             (criterio f)");
+                System.out.println("6. Golea: gestión de excepciones           (criterio f)");
                 System.out.println("7. Comparar velocidades de lectura         (criterio b)");
                 System.out.println("0. Salir");
                 System.out.print("Elige: ");
@@ -73,8 +68,6 @@ public class Main {
                         case "0" -> salir = true;
                         default -> System.out.println("Opción no válida.");
                     }
-                } catch (InventarioException e) {
-                    System.out.println("[ERROR] " + e.getMessage());
                 } catch (IOException | RuntimeException e) {
                     System.out.println("[ERROR] " + e.getMessage());
                 } catch (Exception e) {
@@ -414,30 +407,84 @@ public class Main {
 
     // ------------------------------------------------------------------ f
     private static void demoExcepciones() {
-        probar("Fichero que no existe", () -> servicio.cargar(DATOS.resolve("no-existe.xml"), Metodo.DOM));
-        probar("XML mal formado (DOM)", () -> servicio.cargar(DATOS.resolve("inventario-malformado.xml"), Metodo.DOM));
-        probar("XML mal formado (StAX)", () -> servicio.cargar(DATOS.resolve("inventario-malformado.xml"), Metodo.STAX));
-        probar("XML con DOCTYPE (ataque XXE)", () -> servicio.cargar(DATOS.resolve("inventario-peligroso.xml"), Metodo.SAX));
-        probar("Precio que no es un número", () -> servicio.cargar(DATOS.resolve("inventario-precio-erroneo.xml"), Metodo.DOM));
-        probar("Producto duplicado", () -> servicio.anadirProducto(INVENTARIO, new Producto(1, "Repetido", "x", BigDecimal.ONE, 1)));
-        System.out.println("\nCada caso se ha manejado SIN que el programa se detenga.");
-    }
-
-    @FunctionalInterface
-    private interface Caso {
-        void ejecutar() throws Exception;
-    }
-
-    private static void probar(String descripcion, Caso caso) {
-        System.out.println("\n>> " + descripcion);
+        Path errores = DATOS.resolve("errores-golea");
+        Path rutaLog;
         try {
-            caso.ejecutar();
-            System.out.println("   (no ha fallado)");
-        } catch (InventarioException e) {
-            System.out.println("   Mensaje al usuario: " + e.getMessage());
-            System.out.println("   Causa técnica (solo para el log): " + e.getCause().getClass().getSimpleName());
-        } catch (Exception e) {
-            System.out.println("   Excepción no prevista: " + e);
+            rutaLog = gestor.resolverSeguro(SALIDA, "golea/actividad1f/golea.log");
+        } catch (IllegalArgumentException e) {
+            System.out.println("No se pudo preparar una ubicación segura para el registro técnico.");
+            return;
+        }
+
+        // Al terminar, try-with-resources cierra el servicio y el fichero del registro.
+        try (ServicioGolea golea = new ServicioGolea(rutaLog)) {
+            Path pruebas;
+            try {
+                pruebas = Files.createTempDirectory(rutaLog.getParent(), "casos-");
+            } catch (IOException e) {
+                System.out.println(golea.falloDePreparacion(e).getMessage());
+                return;
+            }
+            String[] casos = {"Fichero inexistente", "Fichero ya existente", "XML mal formado",
+                    "XML con DOCTYPE", "Número con formato incorrecto", "Datos no válidos", "ID duplicado"};
+            for (int i = 0; i < casos.length; i++) {
+                System.out.println("\n-- " + casos[i] + " --");
+                try {
+                    switch (i) {
+                        case 0:
+                            golea.cargarDom(pruebas.resolve("jugadores-ausentes.xml"));
+                            break;
+                        case 1:
+                            Path existente = pruebas.resolve("ya-existe.txt");
+                            golea.crearFichero(existente);
+                            golea.crearFichero(existente);
+                            break;
+                        case 2:
+                            golea.cargarDom(errores.resolve("jugadores-malformado.xml"));
+                            break;
+                        case 3:
+                            golea.cargarStax(errores.resolve("jugadores-doctype.xml"));
+                            break;
+                        case 4:
+                            golea.cargarDom(errores.resolve("jugadores-numero-incorrecto.xml"));
+                            break;
+                        case 5:
+                            golea.cargarDom(errores.resolve("jugadores-datos-invalidos.xml"));
+                            break;
+                        case 6:
+                            probarIdDuplicado(golea, pruebas);
+                            break;
+                    }
+                    System.out.println("La operación terminó sin el rechazo previsto.");
+                } catch (GoleaException e) {
+                    System.out.println(e.getMessage());
+                } catch (IOException e) {
+                    System.out.println(golea.falloDePreparacion(e).getMessage());
+                }
+            }
+            System.out.println("\nAcceso denegado: traducción disponible, sin cambiar permisos en la demostración.");
+            System.out.println("Registro técnico: salida/golea/actividad1f/golea.log");
+            System.out.println("Todos los casos han terminado. Vuelta al menú.");
+        } catch (GoleaException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    private static void probarIdDuplicado(ServicioGolea golea, Path pruebas) throws IOException, GoleaException {
+        Path original = DATOS.resolve("jugadores.xml");
+        Path copia = pruebas.resolve("jugadores-copia.xml");
+        byte[] datosIniciales = Files.readAllBytes(original);
+        gestor.copiar(original, copia, false);
+        Jugador repetido = golea.cargarDom(copia).getFirst();
+        try {
+            golea.anadirJugador(copia, repetido);
+        } catch (GoleaException e) {
+            if (!Arrays.equals(datosIniciales, Files.readAllBytes(copia))
+                    || !Arrays.equals(datosIniciales, Files.readAllBytes(original))) {
+                throw new IOException("El rechazo alteró la copia o el XML original", e);
+            }
+            System.out.println("El XML original y la copia conservan su contenido.");
+            throw e;
         }
     }
 }

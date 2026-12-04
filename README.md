@@ -3,13 +3,13 @@
 **Alumno** · Manuel Rojo Rabadán  
 **Curso** · 2.º DAM
 
-Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, las formas de acceso a ficheros en las opciones 2 y 7, la lectura de XML en la opción 3 su escritura y modificación en la opción 4 y la conversión a otros formatos en la opción 5. La opción 6 sigue siendo un ejemplo del proyecto de referencia.
+Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, las formas de acceso a ficheros en las opciones 2 y 7, la lectura de XML en la opción 3 su escritura y modificación en la opción 4 la conversión a otros formatos en la opción 5 y la gestión de excepciones en la opción 6.
 
 ## Ejecución
 
 1. Abrir [`pom.xml`](pom.xml) como proyecto Maven en IntelliJ IDEA y recargar el proyecto con **Load Maven Changes** para resolver las dependencias.
 2. Ejecutar [`ad.ra1.app.Main`](src/main/java/ad/ra1/app/Main.java) con la raíz del proyecto como directorio de trabajo (*Working directory*). Es la carpeta donde están el README y el `pom.xml`.
-3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores, la `3` lee y consulta el XML, la `4` genera y modifica los XML de Golea, la `5` exporta la plantilla y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
+3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores, la `3` lee y consulta el XML, la `4` genera y modifica los XML de Golea, la `5` exporta la plantilla, la `6` demuestra cómo se gestionan los errores y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
 
 IntelliJ tiene configurado el JDK 21 y Maven compila para Java 21 según el `pom.xml`. El programa usa la biblioteca estándar de Java y JUnit 6.1.3 se utiliza solo en las pruebas. Los archivos generados se guardan en `salida/`, excluida de Git salvo su archivo `.gitkeep`. Las capturas se guardan en `evidencias/`, en la raíz del proyecto.
 
@@ -265,7 +265,38 @@ Validé el JSON con el analizador de la biblioteca estándar de Python y comprob
 
 ## f) Gestión de excepciones
 
-Pendiente de desarrollar como actividad propia de Golea.
+En la opción 6 de [`Main`](src/main/java/ad/ra1/app/Main.java) ejecuto siete casos de error de Golea. [`ServicioGolea`](src/main/java/ad/ra1/servicio/ServicioGolea.java) llama a los lectores, al escritor o al gestor de ficheros y centraliza la traducción de sus fallos. El menú captura [`GoleaException`](src/main/java/ad/ra1/servicio/GoleaException.java) en cada caso, muestra el mensaje público y continúa con el siguiente.
+
+| Caso | Archivo u operación | Mensaje público |
+| --- | --- | --- |
+| Fichero inexistente | Leer `jugadores-ausentes.xml` en la carpeta de la ejecución | No existe el fichero solicitado. |
+| Fichero ya existente | Crear `ya-existe.txt` dos veces en la carpeta de la ejecución | El fichero ya existe y se ha conservado. |
+| XML mal formado | [`jugadores-malformado.xml`](datos/errores-golea/jugadores-malformado.xml), con una etiqueta de cierre incorrecta | El XML no está bien formado (línea 4, columna 37). |
+| XML con DOCTYPE | [`jugadores-doctype.xml`](datos/errores-golea/jugadores-doctype.xml), con una declaración sin referencias externas | El XML contiene un DOCTYPE no permitido. |
+| Número incorrecto | [`jugadores-numero-incorrecto.xml`](datos/errores-golea/jugadores-numero-incorrecto.xml), con la edad escrita en letras | Hay un número con formato incorrecto. |
+| Datos no válidos | [`jugadores-datos-invalidos.xml`](datos/errores-golea/jugadores-datos-invalidos.xml), con el nombre vacío | Los datos del jugador no son válidos. |
+| ID duplicado | Añadir el primer jugador a una copia de `datos/jugadores.xml` | Ya existe un jugador con ese ID. |
+| Acceso denegado | Traducción implementada. No se provocó cambiando permisos. | No hay permiso para acceder al fichero. |
+
+### Orden de captura y causa original
+
+Pongo primero las excepciones específicas. Por ejemplo, `NoSuchFileException`, `AccessDeniedException` y `FileAlreadyExistsException` van antes de `IOException`. También coloco `SAXParseException` antes de `SAXException` y `NumberFormatException` antes de `IllegalArgumentException`. Si pusiera antes la clase general, Java rechazaría los bloques específicos posteriores por quedar inalcanzables. Cuando el lector envuelve un número incorrecto en una `IllegalArgumentException`, el servicio revisa la cadena de causas para distinguirlo de los demás datos inválidos.
+
+`GoleaException` es comprobada, así que el método que la recibe debe capturarla o declarar que la propaga con `throws`. El constructor usa `super(mensaje, causa)` para guardar el texto público y enlazar la excepción técnica. `getCause()` permite recuperar esa causa con su propia traza y sus causas encadenadas.
+
+### Mensajes y registro técnico
+
+La consola muestra los mensajes públicos. El `Logger` registra los fallos gestionados con nivel `WARNING` y escribe su detalle técnico en `salida/golea/actividad1f/golea.log`. Las entradas de nuevas ejecuciones se añaden al final del fichero. El gestor del registro se cierra al salir del bloque `try-with-resources`. Cada ejecución tiene una subcarpeta `casos-…/` propia para los ficheros de demostración.
+
+En la captura se ven los siete fallos gestionados: fichero inexistente, fichero ya existente, XML mal formado con línea y columna, DOCTYPE, número incorrecto, datos no válidos e ID duplicado. La consola indica que el XML original y su copia conservan su contenido, muestra dónde queda el registro técnico y confirma que la demostración termina y vuelve al menú.
+
+![Consola de Golea con siete casos de error, sus mensajes públicos y la confirmación de vuelta al menú](evidencias/AD-1.f_errores.png)
+
+### Comprobaciones
+
+Con Java 21 y `mvn -o test` pasaron las 52 pruebas JUnit del proyecto de referencia. Como comprobación adicional de Golea ejecuté dos veces la opción 6. Los siete casos mostraron el mensaje previsto y en ambas ejecuciones se volvió al menú. Comprobé que se conservaban las causas de los errores, incluida `NumberFormatException` dentro de `IllegalArgumentException`. El registro contenía las trazas y la consola quedaba libre de ellas y de rutas absolutas. La copia y el XML original conservaron sus bytes tras el rechazo del duplicado.
+
+El acceso denegado tiene su propia traducción. No lo reproduje con una restricción de permisos real. La demostración cubre la alternativa del fichero ya existente y comprueba que su contenido se conserva.
 
 ## g) Pruebas y documentación
 

@@ -24,6 +24,16 @@ import java.util.Set; // Conserva los identificadores que ya se han visto.
 /** Escritura y modificación del XML de jugadores de Golea. */
 public final class EscritorJugadoresXml {
 
+    /** Identifica un ID repetido sin que el servicio tenga que interpretar el texto del error. */
+    public static final class IdDuplicadoException extends IllegalArgumentException {
+
+        private static final long serialVersionUID = 1L;
+
+        private IdDuplicadoException(String mensaje) {
+            super(mensaje);
+        }
+    }
+
     private final GestorFicheros gestor = new GestorFicheros();
 
     /**
@@ -91,7 +101,7 @@ public final class EscritorJugadoresXml {
             throws IOException, SAXException, ParserConfigurationException, TransformerException {
         Document documento = leerDocumento(fichero);
         if (buscar(documento, jugador.getId()) != null) {
-            throw new IllegalArgumentException("Ya existe un jugador con id " + jugador.getId());
+            throw new IdDuplicadoException("Ya existe un jugador con id " + jugador.getId());
         }
         documento.getDocumentElement().appendChild(crearElemento(documento, jugador));
         EscritorXml.guardar(documento, fichero, gestor);
@@ -161,7 +171,7 @@ public final class EscritorJugadoresXml {
                 }
                 if (idEncontrado == id) {
                     if (encontrado != null) {
-                        throw new IllegalArgumentException("El XML ya contiene varios jugadores con id " + id);
+                        throw new IdDuplicadoException("El XML ya contiene varios jugadores con id " + id);
                     }
                     encontrado = jugador;
                 }
@@ -174,7 +184,7 @@ public final class EscritorJugadoresXml {
         Set<Integer> ids = new HashSet<>();
         for (Jugador jugador : jugadores) {
             if (!ids.add(jugador.getId())) {
-                throw new IllegalArgumentException("Ya existe un jugador con id " + jugador.getId());
+                throw new IdDuplicadoException("Ya existe un jugador con id " + jugador.getId());
             }
         }
     }

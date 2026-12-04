@@ -9,6 +9,7 @@ import org.xml.sax.SAXException; // Comunica errores al analizar XML con DOM.
 
 import javax.xml.namespace.QName; // Identifica por nombre una variable XPath.
 import javax.xml.parsers.ParserConfigurationException; // Comunica problemas de configuración de DOM.
+import javax.xml.stream.Location; // Indica la línea y la columna de un evento.
 import javax.xml.stream.XMLStreamConstants; // Identifica cada tipo de evento de StAX.
 import javax.xml.stream.XMLStreamException; // Comunica errores del lector StAX.
 import javax.xml.stream.XMLStreamReader; // Avanza por los eventos del documento.
@@ -28,6 +29,16 @@ import java.util.Map; // Asocia cada nombre de campo al texto leído.
 
 /** Lectura y consultas del XML de jugadores de Golea. */
 public final class LectorJugadoresXml {
+
+    /** Identifica un DOCTYPE rechazado por StAX y conserva la posición del evento. */
+    public static final class DoctypeNoPermitidoException extends XMLStreamException {
+
+        private static final long serialVersionUID = 1L;
+
+        private DoctypeNoPermitidoException(Location posicion) {
+            super("DOCTYPE no permitido", posicion);
+        }
+    }
 
     /**
      * Carga el XML en un árbol DOM y devuelve los jugadores en orden de aparición.
@@ -88,7 +99,7 @@ public final class LectorJugadoresXml {
             int evento = lector.next();
             // Desactivar el procesamiento de DTD puede dejar visible el evento de la declaración.
             if (evento == XMLStreamConstants.DTD) {
-                throw new XMLStreamException("DOCTYPE no permitido", lector.getLocation());
+                throw new DoctypeNoPermitidoException(lector.getLocation());
             }
             if (evento == XMLStreamConstants.START_ELEMENT && "jugadores".equals(lector.getLocalName())) {
                 return;
