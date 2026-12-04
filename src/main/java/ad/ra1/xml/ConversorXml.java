@@ -1,23 +1,25 @@
 package ad.ra1.xml;
 
-import ad.ra1.ficheros.GestorFicheros;
-import ad.ra1.modelo.Producto;
-import org.w3c.dom.Document;
-import org.xml.sax.SAXException;
+import ad.ra1.ficheros.GestorFicheros; // Crea el temporal y sustituye el destino.
+import ad.ra1.modelo.Jugador; // Proporciona los campos de los jugadores para JSON.
+import ad.ra1.modelo.Producto; // Mantiene la exportación del inventario de referencia.
+import org.w3c.dom.Document; // Representa el árbol XML que recibe la transformación.
+import org.xml.sax.SAXException; // Comunica errores al analizar XML con DOM.
 
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.stream.XMLStreamException;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerException;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
-import javax.xml.transform.stream.StreamSource;
-import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
+import javax.xml.parsers.ParserConfigurationException; // Comunica problemas al preparar DOM.
+import javax.xml.stream.XMLStreamException; // Comunica errores en la lectura StAX.
+import javax.xml.transform.Transformer; // Aplica las reglas XSLT.
+import javax.xml.transform.TransformerException; // Comunica fallos de la transformación.
+import javax.xml.transform.dom.DOMSource; // Entrega el árbol XML al transformador.
+import javax.xml.transform.stream.StreamResult; // Envía el resultado al fichero temporal.
+import javax.xml.transform.stream.StreamSource; // Entrega el flujo de la hoja XSLT.
+import java.io.IOException; // Comunica errores de entrada y salida.
+import java.io.InputStream; // Lee la hoja XSLT desde disco.
+import java.io.OutputStream; // Escribe los bytes de la transformación.
+import java.nio.charset.StandardCharsets; // Proporciona UTF-8 para el JSON.
+import java.nio.file.Files; // Abre, escribe y limpia ficheros.
+import java.nio.file.Path; // Representa las rutas de entrada y salida.
+import java.util.List; // Conserva los datos en el orden de lectura.
 
 /**
  * Conversión de un fichero XML a otros formatos (criterio e).
@@ -32,7 +34,8 @@ public class ConversorXml {
     private final GestorFicheros gestor = new GestorFicheros();
 
     /**
-     * Aplica una hoja de estilo XSLT a un XML y guarda el resultado (HTML, CSV…; el formato lo decide la hoja).
+     * Aplica una hoja XSLT, un conjunto de reglas para transformar XML, y guarda el resultado en disco.
+     * La hoja decide si la salida se serializa como HTML o como texto plano.
      *
      * @param xml     fichero XML de origen
      * @param hoja    hoja de estilo XSLT
@@ -41,13 +44,19 @@ public class ConversorXml {
     public void transformar(Path xml, Path hoja, Path destino)
             throws IOException, SAXException, ParserConfigurationException, TransformerException {
         Document origen = XmlSeguro.parsearDom(xml); // el origen se lee con el analizador seguro
-        Transformer transformador = XmlSeguro.fabricaTransformer().newTransformer(new StreamSource(hoja.toFile()));
+        Transformer transformador;
+        // Se prepara la hoja desde disco y se cierra la entrada una vez creada la transformación.
+        try (InputStream entradaHoja = Files.newInputStream(hoja)) {
+            transformador = XmlSeguro.fabricaTransformer().newTransformer(
+                    new StreamSource(entradaHoja, hoja.toUri().toString()));
+        }
 
         Path temporal = gestor.crearTemporalJuntoA(destino);
         try {
             try (OutputStream salida = Files.newOutputStream(temporal)) {
                 transformador.transform(new DOMSource(origen), new StreamResult(salida));
             }
+            // Se sustituye el destino cuando la transformación ha terminado y su salida está cerrada.
             gestor.reemplazar(temporal, destino);
         } finally {
             Files.deleteIfExists(temporal);
@@ -57,8 +66,49 @@ public class ConversorXml {
     /** Convierte el inventario XML a un fichero JSON. */
     public void aJson(Path xml, Path destino) throws IOException, XMLStreamException {
         List<Producto> productos = new LectorXml().leerConStax(xml);
-        String json = construirJson(productos);
+        guardarJson(destino, construirJson(productos));
+    }
 
+    /**
+     * Lee los jugadores con StAX y guarda su JSON en UTF-8.
+     * @throws IOException si no se puede leer el origen o guardar el destino
+     * @throws XMLStreamException si el analizador StAX rechaza el XML
+     * @throws IllegalArgumentException si un jugador tiene una cuota no finita
+     */
+    public void jugadoresAJson(Path xml, Path destino) throws IOException, XMLStreamException {
+        List<Jugador> jugadores = new LectorJugadoresXml().leerConStax(xml);
+        guardarJson(destino, construirJsonJugadores(jugadores));
+    }
+
+    /**
+     * Devuelve el JSON de Golea con sus seis campos por jugador y los valores numéricos sin comillas.
+     * @throws IllegalArgumentException si una cuota no se puede representar como número JSON
+     */
+    public static String construirJsonJugadores(List<Jugador> jugadores) {
+        // El JSON se prepara en memoria. Solo los campos de texto necesitan comillas y escapes.
+        StringBuilder json = new StringBuilder("{\n  \"jugadores\": [\n");
+        for (int i = 0; i < jugadores.size(); i++) {
+            Jugador jugador = jugadores.get(i);
+            if (!Double.isFinite(jugador.getCuotaMensual())) {
+                throw new IllegalArgumentException("La cuota del jugador con id " + jugador.getId()
+                        + " debe ser un número finito para exportarla a JSON");
+            }
+            if (i > 0) {
+                json.append(",\n");
+            }
+            json.append("    {\"id\": ").append(jugador.getId())
+                    .append(", \"nombre\": \"").append(escaparJson(jugador.getNombre())).append("\"")
+                    .append(", \"posicion\": \"").append(escaparJson(jugador.getPosicion())).append("\"")
+                    .append(", \"dorsal\": ").append(jugador.getDorsal())
+                    .append(", \"edad\": ").append(jugador.getEdad())
+                    .append(", \"cuotaMensual\": ").append(jugador.getCuotaMensual())
+                    .append("}");
+        }
+        return json.append("\n  ]\n}\n").toString();
+    }
+
+    private void guardarJson(Path destino, String json) throws IOException {
+        // El temporal queda junto al destino. Files.writeString cierra su salida antes de volver.
         Path temporal = gestor.crearTemporalJuntoA(destino);
         try {
             Files.writeString(temporal, json, StandardCharsets.UTF_8);

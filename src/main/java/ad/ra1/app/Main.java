@@ -8,6 +8,7 @@ import ad.ra1.modelo.Producto;
 import ad.ra1.servicio.InventarioException;
 import ad.ra1.servicio.ServicioInventario;
 import ad.ra1.servicio.ServicioInventario.Metodo;
+import ad.ra1.xml.ConversorXml; // Transforma XML con XSLT y exporta los jugadores a JSON.
 import ad.ra1.xml.EscritorJugadoresXml; // Genera y modifica el XML de jugadores.
 import ad.ra1.xml.LectorJugadoresXml; // Lee y consulta el XML de jugadores de Golea.
 
@@ -51,7 +52,7 @@ public class Main {
                 System.out.println("2. Golea: acceso a ficheros de jugadores   (criterio b)");
                 System.out.println("3. Golea: leer XML con DOM, StAX y XPath   (criterio c)");
                 System.out.println("4. Golea: escribir y modificar XML         (criterio d)");
-                System.out.println("5. Convertir XML a HTML, CSV y JSON        (criterio e)");
+                System.out.println("5. Golea: convertir XML a HTML, CSV y JSON (criterio e)");
                 System.out.println("6. Excepciones: casos de error             (criterio f)");
                 System.out.println("7. Comparar velocidades de lectura         (criterio b)");
                 System.out.println("0. Salir");
@@ -396,15 +397,19 @@ public class Main {
 
     // ------------------------------------------------------------------ e
     private static void demoConversion() throws Exception {
-        Files.createDirectories(SALIDA);
-        servicio.exportar(INVENTARIO, Path.of("xslt", "inventario-html.xsl"), SALIDA.resolve("inventario.html"));
-        servicio.exportar(INVENTARIO, Path.of("xslt", "inventario-csv.xsl"), SALIDA.resolve("inventario.csv"));
-        servicio.exportarJson(INVENTARIO, SALIDA.resolve("inventario.json"));
-        System.out.println("Generados en salida/: inventario.html, inventario.csv e inventario.json");
-        System.out.println("-- inventario.csv --");
-        System.out.println(Files.readString(SALIDA.resolve("inventario.csv")));
-        System.out.println("-- inventario.json --");
-        System.out.println(Files.readString(SALIDA.resolve("inventario.json")));
+        Path origen = DATOS.resolve("jugadores.xml");
+        Path html = gestor.resolverSeguro(SALIDA, "golea/actividad1e/jugadores.html");
+        Path csv = gestor.resolverSeguro(SALIDA, "golea/actividad1e/jugadores.csv");
+        Path json = gestor.resolverSeguro(SALIDA, "golea/actividad1e/jugadores.json");
+        ConversorXml conversor = new ConversorXml();
+
+        System.out.println("-- Convertir " + origen + " --");
+        conversor.transformar(origen, Path.of("xslt", "jugadores-html.xsl"), html);
+        System.out.println("HTML generado: " + html);
+        conversor.transformar(origen, Path.of("xslt", "jugadores-csv.xsl"), csv);
+        System.out.println("CSV generado: " + csv);
+        conversor.jugadoresAJson(origen, json);
+        System.out.println("JSON generado: " + json);
     }
 
     // ------------------------------------------------------------------ f

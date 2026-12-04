@@ -3,13 +3,13 @@
 **Alumno** · Manuel Rojo Rabadán  
 **Curso** · 2.º DAM
 
-Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, las formas de acceso a ficheros en las opciones 2 y 7, la lectura de XML en la opción 3 y su escritura y modificación en la opción 4. Las opciones 5 y 6 siguen siendo ejemplos del proyecto de referencia.
+Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, las formas de acceso a ficheros en las opciones 2 y 7, la lectura de XML en la opción 3 su escritura y modificación en la opción 4 y la conversión a otros formatos en la opción 5. La opción 6 sigue siendo un ejemplo del proyecto de referencia.
 
 ## Ejecución
 
 1. Abrir [`pom.xml`](pom.xml) como proyecto Maven en IntelliJ IDEA y recargar el proyecto con **Load Maven Changes** para resolver las dependencias.
 2. Ejecutar [`ad.ra1.app.Main`](src/main/java/ad/ra1/app/Main.java) con la raíz del proyecto como directorio de trabajo (*Working directory*). Es la carpeta donde están el README y el `pom.xml`.
-3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores, la `3` lee y consulta el XML, la `4` genera y modifica los XML de Golea y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
+3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores, la `3` lee y consulta el XML, la `4` genera y modifica los XML de Golea, la `5` exporta la plantilla y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
 
 IntelliJ tiene configurado el JDK 21 y Maven compila para Java 21 según el `pom.xml`. El programa usa la biblioteca estándar de Java y JUnit 6.1.3 se utiliza solo en las pruebas. Los archivos generados se guardan en `salida/`, excluida de Git salvo su archivo `.gitkeep`. Las capturas se guardan en `evidencias/`, en la raíz del proyecto.
 
@@ -217,7 +217,51 @@ En las comprobaciones adicionales de Golea, verifiqué los dos escritores con el
 
 ## e) Conversión de XML a otros formatos
 
-Pendiente de adaptar a Golea.
+En la opción 5 de [`Main`](src/main/java/ad/ra1/app/Main.java) convierto [`datos/jugadores.xml`](datos/jugadores.xml) en `jugadores.html`, `jugadores.csv` y `jugadores.json`. La entrada se lee directamente de `datos/` y las tres salidas se guardan en `salida/golea/actividad1e/`. Cada formato conserva el ID, el nombre, la posición, el dorsal, la edad y la cuota mensual de los seis jugadores.
+
+El [`ConversorXml`](src/main/java/ad/ra1/xml/ConversorXml.java) carga el XML con [`XmlSeguro`](src/main/java/ad/ra1/xml/XmlSeguro.java) para aplicar las hojas XSLT 1.0 con el transformador del JDK. Las hojas describen qué hacer con el árbol y cómo escribir el resultado. Para cada salida, escribo primero en un temporal junto al destino. Solo cuando se ha cerrado la escritura se sustituye el archivo con [`GestorFicheros`](src/main/java/ad/ra1/ficheros/GestorFicheros.java). Si queda un temporal tras un fallo, se limpia.
+
+### HTML
+
+La hoja [`jugadores-html.xsl`](xslt/jugadores-html.xsl) genera una tabla para el navegador. `xsl:sort` ordena por nombre y `xsl:if` aplica una clase a los jugadores **mayores de 23 años**. La página explica el color verde de esas filas y muestra las cuotas con dos decimales. La salida HTML representa el ampersand como `&amp;` en el código y se lee como `Defensa & lateral` al interpretar el HTML.
+
+Usaría HTML para presentar la plantilla a quien solo quiere consultarla.\
+La tabla ordenada facilita encontrar a un jugador por su nombre.\
+El resaltado permite identificar un grupo a simple vista con una explicación en la página.
+
+En el navegador se ven los seis jugadores ordenados por nombre, con las cuotas a dos decimales. Las filas de Álex Valdés, Hugo Méndez y Leo Ribera aparecen en verde porque superan los 23 años.
+
+![Tabla HTML de Golea ordenada por nombre con tres filas resaltadas en verde](evidencias/AD-1.e_html.png)
+
+### CSV
+
+La hoja [`jugadores-csv.xsl`](xslt/jugadores-csv.xsl) genera texto plano en UTF-8. La cabecera es `id;nombre;posicion;dorsal;edad;cuotaMensual` y los registros mantienen el orden del XML. El ampersand se escribe como texto. Esta versión sencilla no entrecomilla los campos. Si un campo contiene punto y coma, comillas dobles o un salto de línea, la transformación se rechaza para evitar que el dato se confunda con un separador o con otro registro.
+
+Usaría CSV para llevar la plantilla a una hoja de cálculo.\
+Una fila por jugador permite filtrar y ordenar los datos, o calcular totales de las cuotas.\
+Con esta versión lo usaría solo con campos que respeten las limitaciones indicadas.
+
+Al abrir el CSV en la hoja de cálculo se ven la cabecera y los seis jugadores repartidos en seis columnas, en el mismo orden que en el XML.
+
+![CSV de Golea abierto en una hoja de cálculo con seis columnas y seis jugadores](evidencias/AD-1.e_csv.png)
+
+### JSON
+
+Para generar el JSON, el conversor usa el [lector StAX de Golea](src/main/java/ad/ra1/xml/LectorJugadoresXml.java) y los getters de [`Jugador`](src/main/java/ad/ra1/modelo/Jugador.java). El archivo contiene un objeto con la lista `jugadores`. Los campos numéricos se escriben como números y las comas solo separan registros. Se reutiliza `escaparJson` para comillas, barras invertidas, saltos de línea, retornos, tabulaciones y los demás caracteres de control por debajo de U+0020. El carácter `&` se conserva en el texto de JSON.
+
+Usaría JSON si otra aplicación necesitara recibir los datos de la plantilla.\
+Cada campo conserva su nombre y el programa que lee el archivo distingue números de textos.\
+La lista permite acceder a cada jugador sin depender de la posición de las columnas.
+
+En IntelliJ se ve la lista `jugadores` con seis objetos, los campos numéricos sin comillas y el texto `Defensa & lateral`.
+
+![JSON de Golea abierto en IntelliJ con la lista de seis jugadores](evidencias/AD-1.e_json.png)
+
+### Comprobaciones
+
+Con Java 21 y `mvn -o test` pasaron las 52 pruebas JUnit del proyecto de referencia. Como comprobación adicional ejecuté la opción 5 en una carpeta temporal sin ejecutar antes la opción 4. Comparé automáticamente los seis jugadores y sus seis campos con el XML. Revisé el orden, la clase de resaltado y las cuotas de la tabla HTML, la cabecera y las filas del CSV y la estructura y los tipos del JSON. El texto `Defensa & lateral` se conservó en los tres formatos una vez interpretados.
+
+Validé el JSON con el analizador de la biblioteca estándar de Python y comprobé con datos temporales que las comillas, las barras invertidas y los caracteres de control se recuperaban al leerlo. También comprobé que el CSV rechazaba los caracteres indicados, conservaba el destino previo y limpiaba el temporal.
 
 ## f) Gestión de excepciones
 
