@@ -49,7 +49,7 @@ public class EscritorXml {
         for (Producto p : productos) {
             raiz.appendChild(crearElemento(doc, p));
         }
-        guardar(doc, destino);
+        guardar(doc, destino, gestor);
     }
 
     /** Añade un producto a un inventario ya existente (lo lee, lo modifica en memoria y lo guarda). */
@@ -60,7 +60,7 @@ public class EscritorXml {
             throw new IllegalArgumentException("Ya existe un producto con id " + nuevo.id());
         }
         doc.getDocumentElement().appendChild(crearElemento(doc, nuevo));
-        guardar(doc, fichero);
+        guardar(doc, fichero, gestor);
     }
 
     /** Cambia el stock de un producto. Devuelve {@code false} si no existe ese id. */
@@ -75,7 +75,7 @@ public class EscritorXml {
             return false;
         }
         producto.getElementsByTagName("stock").item(0).setTextContent(Integer.toString(nuevoStock));
-        guardar(doc, fichero);
+        guardar(doc, fichero, gestor);
         return true;
     }
 
@@ -88,7 +88,7 @@ public class EscritorXml {
             return false;
         }
         producto.getParentNode().removeChild(producto);
-        guardar(doc, fichero);
+        guardar(doc, fichero, gestor);
         return true;
     }
 
@@ -115,14 +115,14 @@ public class EscritorXml {
         return e;
     }
 
-    private Element campo(Document doc, String nombre, String valor) {
+    static Element campo(Document doc, String nombre, String valor) {
         Element e = doc.createElement(nombre);
         e.setTextContent(valor); // el texto se escapa automáticamente al guardar
         return e;
     }
 
-    /** Vuelca un árbol DOM a un fichero, con sangría, de forma segura. */
-    private void guardar(Document doc, Path destino) throws IOException, TransformerException {
+    /** Vuelca un árbol DOM a un fichero temporal y sustituye el destino al terminar. */
+    static void guardar(Document doc, Path destino, GestorFicheros gestor) throws IOException, TransformerException {
         quitarEspaciosVacios(doc.getDocumentElement()); // evita líneas en blanco al aplicar la sangría
 
         Transformer t = XmlSeguro.fabricaTransformer().newTransformer();
@@ -141,7 +141,7 @@ public class EscritorXml {
         }
     }
 
-    private void quitarEspaciosVacios(Node nodo) {
+    private static void quitarEspaciosVacios(Node nodo) {
         NodeList hijos = nodo.getChildNodes();
         for (int i = hijos.getLength() - 1; i >= 0; i--) {
             Node hijo = hijos.item(i);
@@ -199,7 +199,7 @@ public class EscritorXml {
         }
     }
 
-    private void campo(XMLStreamWriter w, String nombre, String valor) throws XMLStreamException {
+    static void campo(XMLStreamWriter w, String nombre, String valor) throws XMLStreamException {
         w.writeCharacters("\n        ");
         w.writeStartElement(nombre);
         w.writeCharacters(valor); // StAX escapa & < > por nosotros

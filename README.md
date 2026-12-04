@@ -3,13 +3,13 @@
 **Alumno** · Manuel Rojo Rabadán  
 **Curso** · 2.º DAM
 
-Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, las formas de acceso a ficheros en las opciones 2 y 7, y la lectura de XML en la opción 3. Las opciones 4 a 6 siguen siendo ejemplos del proyecto de referencia.
+Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, las formas de acceso a ficheros en las opciones 2 y 7, la lectura de XML en la opción 3 y su escritura y modificación en la opción 4. Las opciones 5 y 6 siguen siendo ejemplos del proyecto de referencia.
 
 ## Ejecución
 
 1. Abrir [`pom.xml`](pom.xml) como proyecto Maven en IntelliJ IDEA y recargar el proyecto con **Load Maven Changes** para resolver las dependencias.
 2. Ejecutar [`ad.ra1.app.Main`](src/main/java/ad/ra1/app/Main.java) con la raíz del proyecto como directorio de trabajo (*Working directory*). Es la carpeta donde están el README y el `pom.xml`.
-3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores, la `3` lee y consulta el XML y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
+3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores, la `3` lee y consulta el XML, la `4` genera y modifica los XML de Golea y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
 
 IntelliJ tiene configurado el JDK 21 y Maven compila para Java 21 según el `pom.xml`. El programa usa la biblioteca estándar de Java y JUnit 6.1.3 se utiliza solo en las pruebas. Los archivos generados se guardan en `salida/`, excluida de Git salvo su archivo `.gitkeep`. Las capturas se guardan en `evidencias/`, en la raíz del proyecto.
 
@@ -75,8 +75,8 @@ En la salida final de IntelliJ se ven los 200 bytes que suman los dos ficheros, 
 
 ### Comprobaciones
 
-- **Ejecución por terminal.** Comprobé en una carpeta temporal que la primera pausa deja la carpeta vacía, que la copia renombrada coincide con el original y que la tercera pausa llega con `actividad1a` eliminada. También comprobé que se rechaza la ruta que sale de la carpeta y que, si hay un archivo previo, la demostración se detiene y lo conserva.
-- **Maven.** Con Java 21, las 10 pruebas de [`GestorFicherosTest`](src/test/java/ad/ra1/GestorFicherosTest.java) terminaron sin fallos, errores ni omisiones. Comprueban, entre otras operaciones, la sobrescritura al copiar, la búsqueda recursiva, el cálculo del tamaño y el rechazo de rutas externas.
+- **Comprobación de Golea por terminal.** Comprobé en una carpeta temporal que la primera pausa deja la carpeta vacía, que la copia renombrada coincide con el original y que la tercera pausa llega con `actividad1a` eliminada. También comprobé que se rechaza la ruta que sale de la carpeta y que, si hay un archivo previo, la demostración se detiene y lo conserva.
+- **JUnit del proyecto de referencia.** Con Maven y Java 21, las 10 pruebas de [`GestorFicherosTest`](src/test/java/ad/ra1/GestorFicherosTest.java) terminaron sin fallos, errores ni omisiones. Comprueban, entre otras operaciones, la sobrescritura al copiar, la búsqueda recursiva, el cálculo del tamaño y el rechazo de rutas externas.
 
   `mvn -o -Dtest=GestorFicherosTest test`
 - **IntelliJ IDEA.** Revisé la configuración del JDK. El resultado de las pruebas indicado arriba corresponde a Maven. Para repetirlas desde el IDE se puede abrir `GestorFicherosTest` y usar **Run**.
@@ -148,7 +148,7 @@ Al elegir un método también importa el consumo de memoria. `Files.readAllLines
 
 En una ejecución de la opción 2, los seis jugadores se recuperaron en el mismo orden y el binario ocupó 600 bytes. Comparé el contenido antes y después del cambio de dorsal y comprobé que la escritura se limitó al campo de cuatro bytes del tercer jugador. La lectura y la modificación rechazaron índices fuera de rango y un fichero con un registro incompleto. También comprobé el rechazo de una fila CSV con campos de menos y de un texto que supera la longitud admitida.
 
-El proyecto compiló con Java 21 y las 52 pruebas existentes pasaron al ejecutar `mvn -o test`.
+Las comprobaciones de Golea se realizaron aparte de la suite JUnit del proyecto de referencia. El proyecto compiló con Java 21 y las 52 pruebas de esa suite pasaron al ejecutar `mvn -o test`.
 
 ## c) Lectura de XML
 
@@ -179,11 +179,41 @@ Elegiría StAX porque procesa el fichero según avanza y evita mantener el árbo
 
 ### Comprobaciones
 
-Con Java 21 y `mvn -o test` pasaron las 52 pruebas existentes. En una comprobación adicional comparé los seis campos de los seis jugadores entre DOM y StAX, comprobé la recuperación de `&` y verifiqué los resultados de ambas consultas. Con archivos temporales comprobé que ambos lectores rechazan un XML mal formado y un `DOCTYPE`, incluso cuando la declaración incluye un identificador externo sin destino de archivo ni de red.
+Con Java 21 y `mvn -o test` pasaron las 52 pruebas JUnit del proyecto de referencia.
+
+En una comprobación adicional de Golea comparé los seis campos de los seis jugadores entre DOM y StAX, comprobé la recuperación de `&` y verifiqué los resultados de ambas consultas. Con archivos temporales comprobé que ambos lectores rechazan un XML mal formado y un `DOCTYPE`, incluso cuando la declaración incluye un identificador externo sin destino de archivo ni de red.
 
 ## d) Escritura y modificación de XML
 
-Pendiente de adaptar a Golea.
+### Generación con DOM y StAX
+
+En la opción 4 de [`Main`](src/main/java/ad/ra1/app/Main.java) leo los seis jugadores de [`datos/jugadores.xml`](datos/jugadores.xml) y genero `jugadores-dom.xml` y `jugadores-stax.xml` en `salida/golea/actividad1d/`. Con el [lector del apartado c](src/main/java/ad/ra1/xml/LectorJugadoresXml.java) compruebo que se recuperan los mismos campos que en el XML de origen y en el mismo orden. Antes de editar el fichero de DOM, guardo una copia en `jugadores-antes.xml`. Cada ejecución vuelve a generar los tres ficheros de salida y conserva el XML de `datos/`.
+
+En [`EscritorJugadoresXml`](src/main/java/ad/ra1/xml/EscritorJugadoresXml.java), `escribirConDom` construye un árbol en RAM con la raíz `jugadores` y un elemento por jugador. El ID se establece como atributo y los demás campos se guardan como texto de elementos hijos. El transformador de [`EscritorXml`](src/main/java/ad/ra1/xml/EscritorXml.java) vuelca ese árbol a disco. Con `escribirConStax` escribo la apertura, los atributos, el texto y el cierre en orden. La lista de jugadores está en memoria, pero StAX escribe el documento sin construir otro árbol.
+
+### Altas, cambios y bajas
+
+Para editar `jugadores-dom.xml` lo cargo como un árbol, busco el jugador por el atributo `id` y guardo el árbol actualizado. `anadirJugador` añade el elemento al final, `actualizarDorsal` actualiza el texto de `dorsal` y `eliminarJugador` retira el elemento de la raíz. En la demostración añado el ID 7, cambio del 1 al 2 el dorsal del ID 4 y elimino el ID 2. La copia inicial conserva los datos previos a estos cambios.
+
+| XML inicial en IntelliJ · `jugadores-antes.xml` | XML final en IntelliJ · `jugadores-dom.xml` |
+| --- | --- |
+| ![XML inicial con el ID 2 y el dorsal 1 en el ID 4](evidencias/AD-1.d_antes.png) | ![XML final con la baja del ID 2, el dorsal 2 en el ID 4 y el alta del ID 7](evidencias/AD-1.d_modificar.png) |
+
+El nombre del ID 7 es `Lía & Sol <La "Zurda">`. Paso el texto tal cual a la API de XML. El escritor se encarga de representar `&` como `&amp;` y `<` como `&lt;`. En la captura de Mousepad se ven estas entidades y las comillas dobles del nombre, que son válidas tal cual en el texto de un elemento. Al leer el XML final recupero el nombre exacto, con todos sus caracteres.
+
+![XML en Mousepad con las entidades del nombre del jugador con ID 7 y las comillas literales](evidencias/AD-1.d_xml.png)
+
+Si intento añadir un ID repetido, recibo una excepción con el identificador que ya existe. Si intento cambiar o eliminar un ID que no existe, el método devuelve `false`. En ambos casos se rechaza la operación antes de guardar. En la consola de la opción 4 se ve que los dos XML recuperan los seis jugadores originales y que se aplican los tres cambios. También aparecen el rechazo del alta repetida del ID 7 y los rechazos del cambio y la baja del ID 999. Tras esos intentos, el XML final conserva exactamente su contenido.
+
+![Consola con la comprobación de los dos XML, los tres cambios y las operaciones rechazadas](evidencias/AD-1.d_consola.png)
+
+### Guardado y comprobaciones
+
+Para guardar uso `crearTemporalJuntoA` y `reemplazar` de [`GestorFicheros`](src/main/java/ad/ra1/ficheros/GestorFicheros.java). El temporal se crea en la carpeta del destino. Solo después de cerrar la escritura se intenta sustituir el fichero con un movimiento atómico. Si el sistema de ficheros no lo admite, se usa un movimiento de sustitución normal. El bloque `finally` limpia el temporal si queda después de un error.
+
+Compilé con Java 21 y pasaron las 52 pruebas JUnit del proyecto de referencia con `mvn -o test`.
+
+En las comprobaciones adicionales de Golea, verifiqué los dos escritores con el lector del apartado c, las tres modificaciones y la recuperación del nombre con caracteres especiales. Comparé el contenido byte a byte tras cada operación rechazada y comprobé que ambos escritores limpian el temporal cuando falla la sustitución.
 
 ## e) Conversión de XML a otros formatos
 
@@ -195,4 +225,4 @@ Pendiente de desarrollar como actividad propia de Golea.
 
 ## g) Pruebas y documentación
 
-Pendiente de desarrollar como apartado general. Las comprobaciones realizadas para AD-1.a figuran en el apartado a.
+Las comprobaciones de las actividades realizadas están documentadas en los apartados a–d. Allí distingo los resultados de la suite de 52 pruebas JUnit del proyecto de referencia de las comprobaciones adicionales que hice sobre Golea. Queda pendiente desarrollar el plan general de pruebas y documentación.

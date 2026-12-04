@@ -8,7 +8,7 @@ import ad.ra1.modelo.Producto;
 import ad.ra1.servicio.InventarioException;
 import ad.ra1.servicio.ServicioInventario;
 import ad.ra1.servicio.ServicioInventario.Metodo;
-import ad.ra1.xml.EscritorXml;
+import ad.ra1.xml.EscritorJugadoresXml; // Genera y modifica el XML de jugadores.
 import ad.ra1.xml.LectorJugadoresXml; // Lee y consulta el XML de jugadores de Golea.
 
 import java.io.IOException;
@@ -17,7 +17,8 @@ import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.time.LocalDate;
+import java.util.ArrayList; // Permite reunir los jugadores esperados tras los cambios.
+import java.util.Arrays; // Compara los bytes del XML antes y después de un rechazo.
 import java.util.List;
 import java.util.Scanner;
 
@@ -49,7 +50,7 @@ public class Main {
                 System.out.println("1. Golea: ficheros y directorios           (criterio a)");
                 System.out.println("2. Golea: acceso a ficheros de jugadores   (criterio b)");
                 System.out.println("3. Golea: leer XML con DOM, StAX y XPath   (criterio c)");
-                System.out.println("4. Escribir y modificar XML                (criterio d)");
+                System.out.println("4. Golea: escribir y modificar XML         (criterio d)");
                 System.out.println("5. Convertir XML a HTML, CSV y JSON        (criterio e)");
                 System.out.println("6. Excepciones: casos de error             (criterio f)");
                 System.out.println("7. Comparar velocidades de lectura         (criterio b)");
@@ -292,23 +293,105 @@ public class Main {
 
     // ------------------------------------------------------------------ d
     private static void demoEscrituraXml() throws Exception {
-        Files.createDirectories(SALIDA);
-        List<Producto> productos = servicio.cargar(INVENTARIO, Metodo.DOM);
-        EscritorXml escritor = new EscritorXml();
+        Path origen = DATOS.resolve("jugadores.xml");
+        Path conDom = gestor.resolverSeguro(SALIDA, "golea/actividad1d/jugadores-dom.xml");
+        Path conStax = gestor.resolverSeguro(SALIDA, "golea/actividad1d/jugadores-stax.xml");
+        Path copia = gestor.resolverSeguro(SALIDA, "golea/actividad1d/jugadores-antes.xml");
+        LectorJugadoresXml lector = new LectorJugadoresXml();
+        EscritorJugadoresXml escritor = new EscritorJugadoresXml();
+        List<Jugador> originales = lector.leerConDom(origen);
 
-        Path conDom = SALIDA.resolve("inventario-dom.xml");
-        Path conStax = SALIDA.resolve("inventario-stax.xml");
-        escritor.escribirConDom(conDom, LocalDate.of(2026, 10, 15), productos);
-        servicio.guardar(conStax, LocalDate.of(2026, 10, 15), productos);
-        System.out.println("Escritos: " + conDom + " y " + conStax);
-        System.out.println("¿Se leen igual? " + servicio.cargar(conDom, Metodo.DOM).equals(servicio.cargar(conStax, Metodo.STAX)));
+        System.out.println("-- Generar XML de jugadores --");
+        escritor.escribirConDom(conDom, originales);
+        escritor.escribirConStax(conStax, originales);
+        System.out.println("DOM: " + conDom);
+        System.out.println("StAX: " + conStax);
+        comprobarJugadores(originales, lector.leerConDom(conDom));
+        comprobarJugadores(originales, lector.leerConStax(conStax));
+        System.out.println("Los dos XML recuperan los " + originales.size() + " jugadores originales en el mismo orden.");
+        copiarXmlInicial(conDom, copia);
+        System.out.println("Copia inicial: " + copia);
 
-        System.out.println("-- Modificar un fichero existente --");
-        servicio.anadirProducto(conDom, new Producto(7, "Altavoces <Pro> & Cía", "Audio", new BigDecimal("89.90"), 12));
-        escritor.actualizarStock(conDom, 4, 30);
-        escritor.eliminarProducto(conDom, 2);
-        System.out.println("Añadido el producto 7 (con caracteres especiales), cambiado el stock del 4 y eliminado el 2.");
-        System.out.println(Files.readString(conDom));
+        System.out.println("-- Modificar el XML de DOM --");
+        Jugador nuevo = new Jugador(7, "Lía & Sol <La \"Zurda\">", "Centrocampista", 17, 24, 26.50);
+        int idModificado = 4;
+        int idEliminado = 2;
+        List<Jugador> plantillaAmpliada = new ArrayList<>(originales);
+        plantillaAmpliada.add(nuevo);
+        int nuevoDorsal = dorsalLibre(plantillaAmpliada);
+        escritor.anadirJugador(conDom, nuevo);
+        if (!escritor.actualizarDorsal(conDom, idModificado, nuevoDorsal)
+                || !escritor.eliminarJugador(conDom, idEliminado)) {
+            throw new IOException("No se encontraron los jugadores que había que modificar y eliminar");
+        }
+
+        // La lista esperada se construye a partir del origen y se compara con otra lectura del disco.
+        List<Jugador> esperados = new ArrayList<>();
+        for (Jugador jugador : originales) {
+            if (jugador.getId() == idModificado) {
+                esperados.add(new Jugador(jugador.getId(), jugador.getNombre(), jugador.getPosicion(),
+                        nuevoDorsal, jugador.getEdad(), jugador.getCuotaMensual()));
+                System.out.println("ID " + idModificado + ": dorsal " + jugador.getDorsal() + " → " + nuevoDorsal);
+            } else if (jugador.getId() != idEliminado) {
+                esperados.add(jugador);
+            }
+        }
+        esperados.add(nuevo);
+        List<Jugador> finales = lector.leerConDom(conDom);
+        comprobarJugadores(esperados, finales);
+        comprobarJugadores(originales, lector.leerConDom(copia));
+        System.out.println("Eliminado el ID " + idEliminado + ".");
+        System.out.println("Añadido el ID 7. Nombre recuperado: " + finales.getLast().getNombre());
+        System.out.println("Las tres modificaciones están en el XML final. La copia inicial conserva sus datos.");
+
+        comprobarRechazosXml(escritor, conDom, nuevo);
+    }
+
+    private static void copiarXmlInicial(Path origen, Path destino) throws IOException {
+        Path temporal = gestor.crearTemporalJuntoA(destino);
+        try {
+            gestor.copiar(origen, temporal, true);
+            gestor.reemplazar(temporal, destino);
+        } finally {
+            gestor.eliminar(temporal);
+        }
+    }
+
+    private static void comprobarJugadores(List<Jugador> esperados, List<Jugador> leidos) throws IOException {
+        if (esperados.size() != leidos.size()) {
+            throw new IOException("No coincide el número de jugadores del XML");
+        }
+        for (int i = 0; i < esperados.size(); i++) {
+            if (!mismosDatos(esperados.get(i), leidos.get(i))) {
+                throw new IOException("No coinciden los datos del jugador con id " + esperados.get(i).getId());
+            }
+        }
+    }
+
+    private static void comprobarRechazosXml(EscritorJugadoresXml escritor, Path fichero, Jugador repetido)
+            throws Exception {
+        System.out.println("-- Comprobar operaciones rechazadas --");
+        byte[] antes = Files.readAllBytes(fichero);
+        try {
+            escritor.anadirJugador(fichero, repetido);
+            throw new IOException("Se aceptó un identificador repetido");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Alta rechazada: " + e.getMessage());
+        }
+
+        int idInexistente = 999;
+        if (escritor.actualizarDorsal(fichero, idInexistente, 30)) {
+            throw new IOException("Se modificó un identificador que no existe");
+        }
+        System.out.println("Cambio de dorsal rechazado: no existe el ID " + idInexistente + ".");
+        if (escritor.eliminarJugador(fichero, idInexistente)) {
+            throw new IOException("Se eliminó un identificador que no existe");
+        }
+        System.out.println("Baja rechazada: no existe el ID " + idInexistente + ".");
+        if (!Arrays.equals(antes, Files.readAllBytes(fichero))) {
+            throw new IOException("El XML cambió tras una operación rechazada");
+        }
+        System.out.println("El XML final conserva exactamente su contenido tras los rechazos.");
     }
 
     // ------------------------------------------------------------------ e
