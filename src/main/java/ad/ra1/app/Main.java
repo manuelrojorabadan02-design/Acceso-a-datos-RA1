@@ -1,8 +1,9 @@
 package ad.ra1.app;
 
-import ad.ra1.ficheros.AccesoFicheros;
+import ad.ra1.ficheros.AccesoJugadores; // Convierte el CSV y maneja el binario de Golea.
 import ad.ra1.ficheros.BenchmarkLectura;
 import ad.ra1.ficheros.GestorFicheros;
+import ad.ra1.modelo.Jugador; // Representa los datos de cada jugador en memoria.
 import ad.ra1.modelo.Producto;
 import ad.ra1.servicio.InventarioException;
 import ad.ra1.servicio.ServicioInventario;
@@ -31,7 +32,7 @@ public class Main {
     private static final Path INVENTARIO = DATOS.resolve("inventario.xml");
 
     private static final GestorFicheros gestor = new GestorFicheros();
-    private static final AccesoFicheros acceso = new AccesoFicheros();
+    private static final AccesoJugadores acceso = new AccesoJugadores();
     private static final ServicioInventario servicio = new ServicioInventario();
 
     /**
@@ -46,7 +47,7 @@ public class Main {
                 System.out.println();
                 System.out.println("===== INVENTARIO - RA1 Acceso a Datos =====");
                 System.out.println("1. Golea: ficheros y directorios           (criterio a)");
-                System.out.println("2. Formas de acceso: texto, binario, azar  (criterio b)");
+                System.out.println("2. Golea: acceso a ficheros de jugadores   (criterio b)");
                 System.out.println("3. Leer XML: DOM, SAX, StAX y XPath        (criterio c)");
                 System.out.println("4. Escribir y modificar XML                (criterio d)");
                 System.out.println("5. Convertir XML a HTML, CSV y JSON        (criterio e)");
@@ -182,30 +183,70 @@ public class Main {
 
     // ------------------------------------------------------------------ b
     private static void demoAcceso() throws IOException {
-        Files.createDirectories(SALIDA);
-        Path csv = DATOS.resolve("productos.csv");
-        Path binario = SALIDA.resolve("productos.dat");
-        Path texto = SALIDA.resolve("registro.txt");
+        Path csv = DATOS.resolve("jugadores.csv");
+        Path binario = gestor.resolverSeguro(SALIDA, "golea/actividad1b/jugadores.dat");
 
-        System.out.println("-- Texto secuencial: leer el CSV --");
-        List<Producto> productos = acceso.leerCsv(csv);
-        productos.forEach(p -> System.out.println("  " + p));
+        System.out.println("-- Texto secuencial: leer " + csv + " --");
+        List<Jugador> jugadores = acceso.leerCsv(csv);
+        if (jugadores.size() < 3) {
+            throw new IOException("La demostración necesita al menos tres jugadores");
+        }
+        for (Jugador jugador : jugadores) {
+            System.out.println("  " + jugador);
+        }
 
-        System.out.println("-- Texto: escribir y añadir al final --");
-        acceso.escribirLineas(texto, List.of("Primera ejecución"), false);
-        acceso.escribirLineas(texto, List.of("Segunda ejecución"), true);
-        System.out.println("  " + acceso.leerLineasEnMemoria(texto));
-
-        System.out.println("-- Binario secuencial --");
-        acceso.escribirBinario(binario, productos);
-        System.out.println("  " + productos.size() + " registros × " + AccesoFicheros.TAM_REGISTRO
+        System.out.println("-- Escritura y lectura del binario secuencial --");
+        gestor.crearDirectorio(binario.getParent());
+        acceso.escribirBinario(binario, jugadores);
+        System.out.println("Fichero: " + binario);
+        System.out.println(jugadores.size() + " registros × " + AccesoJugadores.TAM_REGISTRO
                 + " bytes = " + Files.size(binario) + " bytes");
-        System.out.println("  Leídos de nuevo: " + acceso.leerBinario(binario).size());
+        List<Jugador> antes = acceso.leerBinario(binario);
+        System.out.println("Registros recuperados en orden: " + antes.size());
+        for (Jugador jugador : antes) {
+            System.out.println("  " + jugador);
+        }
 
-        System.out.println("-- Binario aleatorio: ir directo al registro 2 (el tercero) --");
-        System.out.println("  Antes:   " + acceso.leerRegistro(binario, 2));
-        acceso.actualizarStock(binario, 2, 99);
-        System.out.println("  Después: " + acceso.leerRegistro(binario, 2));
+        int indice = 2;
+        System.out.println("-- Acceso aleatorio: tercer jugador (índice " + indice + ") --");
+        System.out.println("Antes:   " + acceso.leerRegistro(binario, indice));
+        int dorsal = dorsalLibre(antes);
+        acceso.actualizarDorsal(binario, indice, dorsal);
+        System.out.println("Después: " + acceso.leerRegistro(binario, indice));
+
+        // Se compara lo leído antes en RAM con otra lectura del fichero tras la escritura.
+        List<Jugador> despues = acceso.leerBinario(binario);
+        if (antes.size() != despues.size()) {
+            throw new IOException("Ha cambiado el número de registros del binario");
+        }
+        for (int i = 0; i < antes.size(); i++) {
+            if (i != indice && !mismosDatos(antes.get(i), despues.get(i))) {
+                throw new IOException("Se han modificado los datos del registro " + i);
+            }
+        }
+        System.out.println("Comprobación: los otros " + (antes.size() - 1) + " registros conservan sus datos.");
+    }
+
+    private static int dorsalLibre(List<Jugador> jugadores) throws IOException {
+        boolean[] ocupados = new boolean[100];
+        for (Jugador jugador : jugadores) {
+            ocupados[jugador.getDorsal()] = true;
+        }
+        for (int dorsal = 1; dorsal < ocupados.length; dorsal++) {
+            if (!ocupados[dorsal]) {
+                return dorsal;
+            }
+        }
+        throw new IOException("No hay ningún dorsal libre entre 1 y 99");
+    }
+
+    private static boolean mismosDatos(Jugador primero, Jugador segundo) {
+        return primero.getId() == segundo.getId()
+                && primero.getNombre().equals(segundo.getNombre())
+                && primero.getPosicion().equals(segundo.getPosicion())
+                && primero.getDorsal() == segundo.getDorsal()
+                && primero.getEdad() == segundo.getEdad()
+                && Double.compare(primero.getCuotaMensual(), segundo.getCuotaMensual()) == 0;
     }
 
     // ------------------------------------------------------------------ c

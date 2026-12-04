@@ -3,13 +3,13 @@
 **Alumno** · Manuel Rojo Rabadán  
 **Curso** · 2.º DAM
 
-Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. La adaptación que he realizado corresponde a la opción 1 del menú. Las demás opciones siguen siendo ejemplos del proyecto de referencia.
+Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, y las formas de acceso a ficheros en las opciones 2 y 7. Las opciones 3 a 6 siguen siendo ejemplos del proyecto de referencia.
 
 ## Ejecución
 
 1. Abrir [`pom.xml`](pom.xml) como proyecto Maven en IntelliJ IDEA y recargar el proyecto con **Load Maven Changes** para resolver las dependencias.
 2. Ejecutar [`ad.ra1.app.Main`](src/main/java/ad/ra1/app/Main.java) con la raíz del proyecto como directorio de trabajo (*Working directory*). Es la carpeta donde están el README y el `pom.xml`.
-3. Elegir `1` para la demostración de Golea. El menú espera Intro en cada una de las tres pausas. Al volver al menú, la opción `0` cierra la aplicación.
+3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
 
 IntelliJ tiene configurado el JDK 21 y Maven compila para Java 21 según el `pom.xml`. El programa usa la biblioteca estándar de Java y JUnit 6.1.3 se utiliza solo en las pruebas. Los archivos generados se guardan en `salida/`, excluida de Git salvo su archivo `.gitkeep`. Las capturas se guardan en `evidencias/`, en la raíz del proyecto.
 
@@ -83,7 +83,72 @@ En la salida final de IntelliJ se ven los 200 bytes que suman los dos ficheros, 
 
 ## b) Formas de acceso a ficheros
 
-Pendiente de adaptar a Golea.
+### Del CSV al binario
+
+En la opción 2 de [`Main`](src/main/java/ad/ra1/app/Main.java), leo seis jugadores ficticios desde [`datos/jugadores.csv`](datos/jugadores.csv). El fichero está en UTF-8 y separa los seis campos con punto y coma. En [`AccesoJugadores`](src/main/java/ad/ra1/ficheros/AccesoJugadores.java), `leerCsv` comprueba la cabecera y usa un `BufferedReader` para leer una línea cada vez. Si una fila tiene un número de campos incorrecto o un valor inválido, el mensaje indica su número de línea. Cada fila válida se convierte en un objeto [`Jugador`](src/main/java/ad/ra1/modelo/Jugador.java) y se añade a la lista en memoria.
+
+`escribirBinario` guarda la lista en `salida/golea/actividad1b/jugadores.dat` y `leerBinario` recupera todos los registros en orden. Cada ejecución de la opción 2 vuelve a crear el contenido del binario desde el CSV. Para escribir y leer los tipos de Java utilizo `DataOutputStream` y `DataInputStream`. Sus búferes agrupan bytes en RAM y reducen las operaciones sobre el fichero en disco. Los flujos se cierran con `try-with-resources`.
+
+### Formato binario
+
+Cada registro ocupa **100 bytes**. Los textos reservan 20 unidades UTF-16 de 2 bytes cada una, se rellenan con `\0` y se rechazan si no caben. La lectura y la escritura mantienen el mismo orden y tamaño para que cada valor se interprete en su posición.
+
+| Campo | Tipo | Bytes | Desplazamiento desde el inicio del registro |
+| --- | --- | ---: | ---: |
+| `id` | `int` | 4 | 0 |
+| `nombre` | 20 unidades `char` | 40 | 4 |
+| `posicion` | 20 unidades `char` | 40 | 44 |
+| `dorsal` | `int` | 4 | 84 |
+| `edad` | `int` | 4 | 88 |
+| `cuotaMensual` | `double` | 8 | 92 |
+| **Total** | | **100** | |
+
+### Consulta y cambio de dorsal
+
+`leerRegistro` usa `RandomAccessFile` y calcula el inicio con `índice × 100`. El índice 2, que corresponde al tercer jugador, empieza en el byte 200. Para cambiar el dorsal, `actualizarDorsal` usa `seek` para situar el cursor en el byte `200 + 84 = 284` y escribe allí un `int` de 4 bytes. Antes del salto se comprueba que el fichero contiene registros completos y que el índice existe.
+
+La demostración busca el primer dorsal libre entre 1 y 99. Con el CSV de la práctica, el dorsal de Nora Campos pasa de 11 a 2. La aplicación vuelve a leer ese registro del disco y compara los otros cinco con lo que había leído antes.
+
+![Cambio de dorsal del tercer jugador y confirmación de que los otros cinco conservan sus datos](evidencias/AD-1.b_aleatorio.png)
+
+### Comparación de formas de acceso
+
+| Forma de acceso | Ventaja | Inconveniente | Cuándo la usaría |
+| --- | --- | --- | --- |
+| `BufferedReader` | Lee el texto línea a línea con un búfer. | Hay que separar y convertir los campos. | Para importar el CSV. |
+| `Files.readAllLines` | Devuelve una lista con todas las líneas. | El texto completo ocupa memoria. | Para consultar ficheros pequeños. |
+| `Files.lines` | Permite recorrer las líneas según se necesitan. | Hay que cerrar el flujo al terminar. | Para contar líneas o procesar texto sin acumularlo. |
+| `Scanner` | Ofrece métodos cómodos para leer líneas y valores. | Su análisis añade trabajo cuando solo interesa contar líneas. | Para entradas pequeñas o interactivas. |
+| Binario secuencial con búfer | Recupera los campos con su tipo y en orden. | Para llegar a un registro concreto por este método hay que leer los anteriores. | Para cargar la plantilla completa. |
+| Binario aleatorio con `RandomAccessFile` | Permite consultar un registro y actualizar un campo concreto. | El código depende del tamaño y del orden de los campos. | Para cambiar el dorsal de un jugador. |
+
+Para Golea he elegido el **acceso binario aleatorio** para las actualizaciones de dorsales.\
+La posición de cada jugador se calcula a partir de su índice y el tamaño fijo del registro.\
+Así puedo escribir los cuatro bytes del dorsal y conservar el resto del fichero.\
+El CSV sigue siendo el origen legible de la plantilla y la lectura secuencial sirve para recuperarla completa.
+
+### Benchmark de lectura
+
+La opción 7 ejecuta [`BenchmarkLectura`](src/main/java/ad/ra1/ficheros/BenchmarkLectura.java) sobre un fichero temporal de 200 000 líneas ficticias de Golea que ocupa 7,8 MiB. Cada método cuenta todas las líneas en cada una de sus cinco lecturas. El programa ordena los tiempos, muestra el valor central como mediana y elimina el fichero temporal al terminar.
+
+| Método | Mediana de una ejecución con Java 21 (ms) | Líneas por lectura |
+| --- | ---: | ---: |
+| `BufferedReader` | 18,818 | 200 000 |
+| `Files.readAllLines` | 19,193 | 200 000 |
+| `Files.lines` | 17,692 | 200 000 |
+| `Scanner` | 52,325 | 200 000 |
+
+`Files.lines` obtuvo la menor mediana en esta ejecución, con 17,692 ms. Las diferencias pequeñas entre los métodos más rápidos impiden establecer un ganador general.\
+Los tiempos dependen del equipo, del estado de la caché y de las condiciones de ejecución, como la carga del sistema y el calentamiento de la JVM.\
+Al elegir un método también importa el consumo de memoria. `Files.readAllLines` carga todo el texto en RAM y `Files.lines` permite recorrerlo sin acumular las líneas.
+
+![Medianas de cinco lecturas por método sobre 200 000 líneas de Golea](evidencias/AD-1.b_benchmark.png)
+
+### Comprobaciones y evidencias
+
+En una ejecución de la opción 2, los seis jugadores se recuperaron en el mismo orden y el binario ocupó 600 bytes. Comparé el contenido antes y después del cambio de dorsal y comprobé que la escritura se limitó al campo de cuatro bytes del tercer jugador. La lectura y la modificación rechazaron índices fuera de rango y un fichero con un registro incompleto. También comprobé el rechazo de una fila CSV con campos de menos y de un texto que supera la longitud admitida.
+
+El proyecto compiló con Java 21 y las 52 pruebas existentes pasaron al ejecutar `mvn -o test`.
 
 ## c) Lectura de XML
 
