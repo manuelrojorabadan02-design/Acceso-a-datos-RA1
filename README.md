@@ -3,15 +3,16 @@
 **Alumno** · Manuel Rojo Rabadán  
 **Curso** · 2.º DAM
 
-Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. He adaptado la gestión de ficheros y directorios en la opción 1, las formas de acceso a ficheros en las opciones 2 y 7, la lectura de XML en la opción 3 su escritura y modificación en la opción 4 la conversión a otros formatos en la opción 5 y la gestión de excepciones en la opción 6.
+Golea es una práctica de gestión de un club de fútbol con datos ficticios. He partido del proyecto de inventario que acompaña al *Manual guiado RA1 · Acceso a Datos (ficheros y XML)*. La opción 1 gestiona ficheros y directorios. Las opciones 2 y 7 muestran las formas de acceso a ficheros. Las opciones 3, 4 y 5 cubren la lectura, la escritura y la conversión de XML, y la opción 6 muestra la gestión de excepciones. El apartado g recoge las pruebas propias, el plan de pruebas y el Javadoc de Golea.
 
 ## Ejecución
 
 1. Abrir [`pom.xml`](pom.xml) como proyecto Maven en IntelliJ IDEA y recargar el proyecto con **Load Maven Changes** para resolver las dependencias.
 2. Ejecutar [`ad.ra1.app.Main`](src/main/java/ad/ra1/app/Main.java) con la raíz del proyecto como directorio de trabajo (*Working directory*). Es la carpeta donde están el README y el `pom.xml`.
 3. Elegir `1` para la gestión de ficheros y directorios, con tres pausas que se avanzan con Intro. La opción `2` ejecuta la demostración de acceso a los ficheros de jugadores, la `3` lee y consulta el XML, la `4` genera y modifica los XML de Golea, la `5` exporta la plantilla, la `6` demuestra cómo se gestionan los errores y la `7` compara los tiempos de lectura. La opción `0` cierra la aplicación.
+4. Desde la raíz, usar `mvn clean verify` para compilar desde cero, ejecutar las pruebas y generar el JAR. Con las dependencias en caché se puede usar `mvn -o clean verify`. Para ejecutar el menú desde el JAR, usar `java -cp target/golea-ra1-1.0.jar ad.ra1.app.Main`. El [apartado g](#g-pruebas-y-documentación) recoge también la ejecución aislada de las pruebas de Golea.
 
-IntelliJ tiene configurado el JDK 21 y Maven compila para Java 21 según el `pom.xml`. El programa usa la biblioteca estándar de Java y JUnit 6.1.3 se utiliza solo en las pruebas. Los archivos generados se guardan en `salida/`, excluida de Git salvo su archivo `.gitkeep`. Las capturas se guardan en `evidencias/`, en la raíz del proyecto.
+IntelliJ IDEA 2026.3.0.1 tiene configurado el JDK 21 y Maven compila para Java 21. Las coordenadas del `pom.xml` son `ad.ra1.mrr:golea-ra1:1.0`. El programa usa la biblioteca estándar de Java y JUnit 6.1.3 se utiliza solo en las pruebas. Los archivos generados se guardan en `salida/`, excluida de Git salvo su archivo `.gitkeep`. Las capturas se guardan en `evidencias/`, en la raíz del proyecto.
 
 ## Índice
 
@@ -257,6 +258,10 @@ En IntelliJ se ve la lista `jugadores` con seis objetos, los campos numéricos s
 
 ![JSON de Golea abierto en IntelliJ con la lista de seis jugadores](evidencias/AD-1.e_json.png)
 
+Las dos capturas muestran el CSV y el JSON de la misma actividad. Para la evidencia conjunta indicada en el manual reuní ambas vistas sin cambiar el contenido de los registros.
+
+![Composición de las capturas del CSV y el JSON de la opción 5](evidencias/AD-1.e_csv_json.png)
+
 ### Comprobaciones
 
 Con Java 21 y `mvn -o test` pasaron las 52 pruebas JUnit del proyecto de referencia. Como comprobación adicional ejecuté la opción 5 en una carpeta temporal sin ejecutar antes la opción 4. Comparé automáticamente los seis jugadores y sus seis campos con el XML. Revisé el orden, la clase de resaltado y las cuotas de la tabla HTML, la cabecera y las filas del CSV y la estructura y los tipos del JSON. El texto `Defensa & lateral` se conservó en los tres formatos una vez interpretados.
@@ -300,4 +305,100 @@ El acceso denegado tiene su propia traducción. No lo reproduje con una restricc
 
 ## g) Pruebas y documentación
 
-Las comprobaciones de las actividades realizadas están documentadas en los apartados a–d. Allí distingo los resultados de la suite de 52 pruebas JUnit del proyecto de referencia de las comprobaciones adicionales que hice sobre Golea. Queda pendiente desarrollar el plan general de pruebas y documentación.
+Conservo las **52 pruebas JUnit del proyecto de referencia**. He añadido **38 pruebas propias de Golea** en [`src/test/java/ad/ra1/golea/`](src/test/java/ad/ra1/golea/). La ejecución completa con Maven reunió **90 pruebas**. Las pruebas propias usan datos ficticios y `@TempDir` para los ficheros que generan. Se pueden ejecutar en cualquier orden y sin haber usado el menú. Para comprobar un error uso `assertThrows` con una clase que implementa `Executable`. Las comprobaciones de las demostraciones de a–f se explican en sus apartados.
+
+| Clase de pruebas | Casos | Qué comprueba |
+| --- | ---: | --- |
+| [`GoleaFicherosTest`](src/test/java/ad/ra1/golea/GoleaFicherosTest.java) | 5 | Copia, protección del destino, validación de rutas, búsqueda y borrado. |
+| [`GoleaAccesoTest`](src/test/java/ad/ra1/golea/GoleaAccesoTest.java) | 6 | CSV en UTF-8, binario de longitud fija, cambio de dorsal y errores de formato o de índice. |
+| [`GoleaLecturaXmlTest`](src/test/java/ad/ra1/golea/GoleaLecturaXmlTest.java) | 5 | Equivalencia de DOM y StAX, XPath y rechazo de XML mal formado o con DOCTYPE. |
+| [`GoleaEscrituraXmlTest`](src/test/java/ad/ra1/golea/GoleaEscrituraXmlTest.java) | 7 | Escritura DOM y StAX, caracteres especiales, altas, cambios, bajas, rechazos y limpieza de temporales. |
+| [`GoleaConversionTest`](src/test/java/ad/ra1/golea/GoleaConversionTest.java) | 6 | Tabla HTML, cabecera y registros CSV, rechazo de separadores y estructura y escapes de JSON. |
+| [`GoleaServicioTest`](src/test/java/ad/ra1/golea/GoleaServicioTest.java) | 9 | Operaciones de servicio, mensajes públicos, causas encadenadas y registro técnico. |
+
+### Plan de pruebas
+
+| ID | Funcionalidad | Entrada | Resultado esperado | Resultado obtenido | Método JUnit |
+| --- | --- | --- | --- | --- | --- |
+| G01 | Copiar un fichero | Informe y ruta de destino nueva | Copia idéntica y origen intacto | Ambos conservan el contenido | `copiaElInformeYConservaElOriginal` |
+| G02 | Proteger el destino | Informe y copia previa con sobrescritura desactivada | `FileAlreadyExistsException` | Se lanza la excepción y se conserva la copia previa | `rechazaSobrescribirYConservaElDestino` |
+| G03 | Validar una ruta | `../privado.txt` | Rechazo de la ruta exterior | `IllegalArgumentException` | `rechazaUnaRutaFueraDeLaCarpetaDeGolea` |
+| G04 | Leer CSV | Dos filas UTF-8 con acentos | Dos jugadores con sus seis campos | Se recuperan ambos en el mismo orden | `leeElCsvUtf8YRecuperaTodosLosCampos` |
+| G05 | Recuperar el binario | Dos jugadores en registros de 100 bytes | 200 bytes y los seis campos por jugador | Tamaño y datos correctos | `recuperaElBinarioConRegistrosDeCienBytes` |
+| G06 | Cambiar un dorsal | Índice 1 y dorsal 12 | El cambio se limita al campo dorsal | Comparación byte a byte correcta | `modificaSoloLosBytesDelDorsalDelSegundoJugador` |
+| G07 | Validar un índice | Índice 2 en un fichero de dos registros | `IndexOutOfBoundsException` | Se lanza la excepción esperada | `rechazaUnIndiceFueraDeRango` |
+| G08 | Comparar DOM y StAX | Dos jugadores, uno con `&amp;` en el nombre | Mismos campos y recuperación de `&` | Datos y orden coinciden | `domYStaxRecuperanLosMismosCamposIncluidoElAmpersand` |
+| G09 | Rechazar XML mal formado | Cierre de etiqueta incorrecto | Ambos lectores rechazan el XML | Excepción de análisis en DOM y en StAX | `losDosLectoresRechazanUnXmlMalFormado` |
+| G10 | Rechazar DOCTYPE | Declaración sin referencias externas | Rechazo de los dos lectores | DOM y StAX rechazan la declaración | `losDosLectoresRechazanUnDoctypeInocuo` |
+| G11 | Escribir XML con caracteres especiales | Nombre con `&`, `<` y comillas dobles | Texto escapado en disco y recuperado al leer | Los dos escritores conservan el nombre exacto | `losDosEscritoresConservanCaracteresEspeciales` |
+| G12 | Añadir, cambiar y eliminar | XML temporal, alta del ID 7, dorsal del ID 2 y baja del ID 1 | Cada operación aplica únicamente su cambio | Alta, dorsal y baja correctos | `anadeUnJugadorAlFinal`, `modificaElDorsalYConservaLosDemasDatos`, `eliminaSoloElJugadorSeleccionado` |
+| G13 | Rechazar un ID duplicado | Alta de un jugador que ya existe | Excepción y fichero intacto | Se conservan todos los bytes | `rechazaUnIdDuplicadoSinModificarElFichero` |
+| G14 | Convertir a tres formatos | Plantilla XML ficticia de dos jugadores | HTML ordenado y resaltado, CSV con cabecera y JSON con números | Orden, campos y tipos esperados | `generaHtmlOrdenadoConResaltadoYCuotas`, `generaCsvConCabeceraYTodosLosCampos`, `generaJsonConJugadoresYNumerosSinComillas` |
+| G15 | Traducir un error y registrarlo | Ruta absoluta de un fichero inexistente | Causa técnica conservada y mensaje público sin ruta | La ruta aparece en el registro y el mensaje público es genérico | `separaElMensajePublicoDeLaRutaQueSeRegistra` |
+
+### Ejecución y resultados
+
+Desde la raíz del proyecto con Java 21 y las dependencias disponibles en la caché local de Maven:
+
+| Ejecución | Comando | Pruebas | Fallos | Errores | Omitidas |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Suite completa | `mvn -o test` | 90 | 0 | 0 | 0 |
+| Solo Golea | `mvn -o -Dtest='Golea*Test' test` | 38 | 0 | 0 | 0 |
+
+En IntelliJ IDEA se puede ejecutar solo el paquete `ad.ra1.golea` haciendo clic derecho sobre él en `src/test/java` y seleccionando **Run 'Tests in ad.ra1.golea'**. En la configuración de JUnit, el directorio de trabajo es la raíz del proyecto, donde están las hojas XSLT.
+
+La ventana **Run** de IntelliJ muestra las 38 pruebas del paquete `ad.ra1.golea` en verde.
+
+![IntelliJ muestra 38 pruebas propias de Golea superadas](evidencias/AD-1.g_pruebas.png)
+
+### Cobertura de las pruebas propias
+
+Medí la **cobertura de líneas** con JaCoCo 0.8.15 instalado en el equipo, ejecutando solo las 38 pruebas de Golea. La tabla muestra líneas ejecutadas sobre líneas instrumentables de cada clase, sin sumar las clases anidadas. La medición no requirió modificar el `pom.xml`.
+
+| Clase | Líneas ejecutadas | Cobertura de líneas |
+| --- | ---: | ---: |
+| `GestorFicheros` | 65 / 88 | 73,9 % |
+| `AccesoJugadores` | 88 / 96 | 91,7 % |
+| `Jugador` | 14 / 15 | 93,3 % |
+| `XmlSeguro` | 24 / 28 | 85,7 % |
+| `LectorJugadoresXml` | 62 / 68 | 91,2 % |
+| `EscritorJugadoresXml` | 90 / 97 | 92,8 % |
+| `ConversorXml` | 50 / 67 | 74,6 % |
+| `ServicioGolea` | 61 / 84 | 72,6 % |
+| `GoleaException` | 4 / 4 | 100,0 % |
+| `Main` | 0 / 327 | 0,0 % |
+| `BenchmarkLectura` | 0 / 51 | 0,0 % |
+
+Tras la primera medición añadí pruebas para la creación de ficheros, la traducción de XML mal formado y datos vacíos, y la carga y alta con el servicio. Quedaron sin cubrir situaciones como la denegación real de permisos y la alternativa al movimiento atómico. La suite propia no ejecuta el menú ni el benchmark. En la cifra del conversor también se cuentan los métodos del inventario de referencia.
+
+Para ver el informe en IntelliJ, selecciono la configuración JUnit del paquete `ad.ra1.golea`, ejecuto **Run > Run with Coverage** y abro la ventana **Coverage**. Allí despliego los paquetes de Golea y consulto la columna de líneas.
+
+La captura corresponde a otra ejecución de las mismas 38 pruebas desde **IntelliJ IDEA**. La ventana **Coverage** muestra clases, métodos, líneas y ramas para los paquetes desplegados. En la columna **Line, %**, el total de `ad.ra1` aparece como **44 % (499/1134)**. Ese total abarca el paquete completo que muestra el IDE. Algunas filas agrupan varias clases, incluidas las anidadas. La tabla anterior conserva los resultados de la medición externa de JaCoCo por clase principal, sin sumar las anidadas.
+
+![Cobertura de las 38 pruebas de Golea en IntelliJ con las clases desplegadas](evidencias/AD-1.g_cobertura.png)
+
+### Javadoc
+
+El [índice de Javadoc](docs/javadoc/index.html) permite abrir la documentación de [`Jugador`](docs/javadoc/ad/ra1/modelo/Jugador.html), [`LectorJugadoresXml`](docs/javadoc/ad/ra1/xml/LectorJugadoresXml.html) y [`ServicioGolea`](docs/javadoc/ad/ra1/servicio/ServicioGolea.html), entre otras clases. Generé la documentación con el JDK 21 y comprobé los enlaces locales desde el índice. Este es el comando que utilicé en Bash desde la raíz del proyecto:
+
+```bash
+javadoc -quiet -Xdoclint:all -Werror -notimestamp -encoding UTF-8 -docencoding UTF-8 \
+  -d docs/javadoc -sourcepath src/main/java \
+  src/main/java/ad/ra1/app/Main.java \
+  src/main/java/ad/ra1/ficheros/{AccesoJugadores,BenchmarkLectura,GestorFicheros}.java \
+  src/main/java/ad/ra1/modelo/Jugador.java \
+  src/main/java/ad/ra1/servicio/{GoleaException,ServicioGolea}.java \
+  src/main/java/ad/ra1/xml/{ConversorXml,EscritorJugadoresXml,EscritorXml,LectorJugadoresXml,LectorXml,XmlSeguro}.java
+```
+
+El generador de este JDK dejó en la hoja de estilos una referencia a unas fuentes que no estaban en la salida. Retiré esa referencia del Javadoc generado. La hoja conserva las alternativas de fuentes del navegador.
+
+La captura muestra la página de `ServicioGolea` en el navegador, con la descripción de la clase y el resumen del constructor y de los métodos.
+
+![Javadoc de ServicioGolea abierto en el navegador](evidencias/AD-1.g_javadoc.png)
+
+### Revisión de la entrega según el manual
+
+El apartado 8 pide un único repositorio público con la estructura Maven, las evidencias y el Javadoc generado. En la revisión local ejecuté `mvn -o clean verify` con las coordenadas definitivas. Pasaron las 90 pruebas y Maven generó `target/golea-ra1-1.0.jar`. Desde ese JAR ejecuté las siete opciones. También provoqué un error de lectura y comprobé que el menú mostraba el mensaje general y guardaba la excepción original en `salida/golea/actividad1f/golea.log`. Las medidas de cobertura anteriores se conservan como resultados de sus respectivas ejecuciones, previas a esta revisión final.
+
+Queda pendiente publicar el avance final, comprobar que el repositorio se puede abrir sin iniciar sesión, poner su URL en la ficha de portada y entregarla en la plataforma indicada.

@@ -32,7 +32,10 @@ public final class BenchmarkLectura {
     private BenchmarkLectura() {
     }
 
-    /** Genera un fichero temporal de Golea y muestra la mediana de cinco lecturas por método.
+    /**
+     * Genera un fichero temporal de Golea y muestra la mediana de cinco lecturas por método.
+     * @param lineas número de líneas del fichero de prueba
+     * @param salida flujo en el que se muestran las medianas
      * @throws IOException si falla el acceso o no se cuentan todas las líneas
      */
     public static void ejecutar(int lineas, PrintStream salida) throws IOException {

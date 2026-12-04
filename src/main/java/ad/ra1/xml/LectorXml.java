@@ -40,7 +40,20 @@ public class LectorXml {
 
     // ================================================================ DOM
 
-    /** Lee el inventario con DOM. */
+    /** Prepara el lector XML del inventario de referencia. */
+    public LectorXml() {
+    }
+
+    /**
+     * Lee el inventario con DOM.
+     *
+     * @param fichero ruta del fichero
+     * @return productos en el orden del inventario
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws IllegalArgumentException si un campo del producto contiene un valor no válido
+     */
     public List<Producto> leerConDom(Path fichero) throws IOException, SAXException, ParserConfigurationException {
         Document doc = XmlSeguro.parsearDom(fichero);
         NodeList nodos = doc.getElementsByTagName("producto");
@@ -73,7 +86,16 @@ public class LectorXml {
 
     // ================================================================ SAX
 
-    /** Lee el inventario con SAX (eventos). */
+    /**
+     * Lee el inventario con SAX (eventos).
+     *
+     * @param fichero ruta del fichero
+     * @return productos en el orden del inventario
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws IllegalArgumentException si un campo del producto contiene un valor no válido
+     */
     public List<Producto> leerConSax(Path fichero) throws IOException, SAXException, ParserConfigurationException {
         SAXParser analizador = XmlSeguro.fabricaSax().newSAXParser();
         ManejadorProductos manejador = new ManejadorProductos();
@@ -126,7 +148,15 @@ public class LectorXml {
 
     // ================================================================ StAX
 
-    /** Lee el inventario con StAX (el programa dirige la lectura). */
+    /**
+     * Lee el inventario con StAX (el programa dirige la lectura).
+     *
+     * @param fichero ruta del fichero
+     * @return productos en el orden del inventario
+     * @throws IOException si falla el acceso al fichero
+     * @throws XMLStreamException si el lector o escritor StAX rechaza la operación
+     * @throws IllegalArgumentException si un campo del producto contiene un valor no válido
+     */
     public List<Producto> leerConStax(Path fichero) throws IOException, XMLStreamException {
         List<Producto> productos = new ArrayList<>();
         try (InputStream entrada = Files.newInputStream(fichero)) {
@@ -170,6 +200,16 @@ public class LectorXml {
     /**
      * Selecciona con XPath los productos cuyo precio es MAYOR que el indicado.
      * El valor viaja como variable ({@code $min}) y no se concatena en la expresión.
+     *
+     * @param fichero ruta del fichero
+     * @param minimo precio que deben superar los productos
+     * @return productos que cumplen el filtro
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws XPathExpressionException si la consulta no se puede evaluar
+     * @throws XPathFactoryConfigurationException si no se puede configurar XPath
+     * @throws IllegalArgumentException si un producto contiene un dato no válido
      */
     public List<Producto> filtrarPorPrecioMinimo(Path fichero, BigDecimal minimo)
             throws IOException, SAXException, ParserConfigurationException, XPathExpressionException,
@@ -186,7 +226,17 @@ public class LectorXml {
         return productos;
     }
 
-    /** Devuelve con XPath el valor del atributo {@code fecha} del elemento raíz. */
+    /**
+     * Devuelve con XPath el valor del atributo {@code fecha} del elemento raíz.
+     *
+     * @param fichero ruta del fichero
+     * @return texto del atributo fecha del inventario
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws XPathExpressionException si la consulta no se puede evaluar
+     * @throws XPathFactoryConfigurationException si no se puede configurar XPath
+     */
     public String leerFecha(Path fichero)
             throws IOException, SAXException, ParserConfigurationException, XPathExpressionException,
             XPathFactoryConfigurationException {

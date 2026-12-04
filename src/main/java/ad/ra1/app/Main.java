@@ -8,6 +8,7 @@ import ad.ra1.servicio.GoleaException; // Expone el mensaje público de la opci�
 import ad.ra1.servicio.ServicioGolea; // Traduce los fallos y los registra en un fichero.
 import ad.ra1.xml.ConversorXml; // Transforma XML con XSLT y exporta los jugadores a JSON.
 import ad.ra1.xml.EscritorJugadoresXml; // Genera y modifica el XML de jugadores.
+import ad.ra1.xml.EscritorJugadoresXml.IdDuplicadoException; // Identifica el rechazo esperado en la opción 4.
 import ad.ra1.xml.LectorJugadoresXml; // Lee y consulta el XML de jugadores de Golea.
 
 import java.io.IOException;
@@ -21,8 +22,7 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Menú de demostración del proyecto de referencia (inventario de una tienda de informática).
- * Cada opción indica el criterio del RA1 que ilustra.
+ * Menú de la práctica Golea. Cada opción indica el criterio del RA1 que ilustra.
  */
 public class Main {
 
@@ -31,6 +31,10 @@ public class Main {
 
     private static final GestorFicheros gestor = new GestorFicheros();
     private static final AccesoJugadores acceso = new AccesoJugadores();
+
+    /** Crea la clase de entrada del menú de Golea. */
+    public Main() {
+    }
 
     /**
      * Abre el menú RA1 y comparte un único Scanner para leer opciones y pausas.
@@ -68,13 +72,24 @@ public class Main {
                         case "0" -> salir = true;
                         default -> System.out.println("Opción no válida.");
                     }
-                } catch (IOException | RuntimeException e) {
+                } catch (GoleaException e) {
                     System.out.println("[ERROR] " + e.getMessage());
                 } catch (Exception e) {
-                    System.out.println("[ERROR INESPERADO] " + e);
+                    informarFalloDelMenu(e);
                 }
             }
             System.out.println("Fin.");
+        }
+    }
+
+    private static void informarFalloDelMenu(Exception causa) {
+        try {
+            Path rutaLog = gestor.resolverSeguro(SALIDA, "golea/actividad1f/golea.log");
+            try (ServicioGolea golea = new ServicioGolea(rutaLog)) {
+                System.out.println("[ERROR] " + golea.falloDeOperacion(causa).getMessage());
+            }
+        } catch (GoleaException | IllegalArgumentException falloRegistro) {
+            System.out.println("[ERROR] No se pudo completar la operación ni guardar el detalle técnico.");
         }
     }
 
@@ -141,7 +156,7 @@ public class Main {
             // Solo se comprueba la ruta. Aquí no se abre ningún fichero.
             gestor.resolverSeguro(base, "../../secreto.txt");
         } catch (IllegalArgumentException e) {
-            System.out.println("Ruta rechazada: " + e.getMessage());
+            System.out.println("Ruta rechazada: la ruta «../../secreto.txt» se sale del directorio permitido.");
         }
 
         System.out.println("\n-- Borrado simple --");
@@ -369,8 +384,8 @@ public class Main {
         try {
             escritor.anadirJugador(fichero, repetido);
             throw new IOException("Se aceptó un identificador repetido");
-        } catch (IllegalArgumentException e) {
-            System.out.println("Alta rechazada: " + e.getMessage());
+        } catch (IdDuplicadoException e) {
+            System.out.println("Alta rechazada: Ya existe un jugador con id " + repetido.getId());
         }
 
         int idInexistente = 999;
@@ -406,14 +421,13 @@ public class Main {
     }
 
     // ------------------------------------------------------------------ f
-    private static void demoExcepciones() {
+    private static void demoExcepciones() throws GoleaException {
         Path errores = DATOS.resolve("errores-golea");
         Path rutaLog;
         try {
             rutaLog = gestor.resolverSeguro(SALIDA, "golea/actividad1f/golea.log");
         } catch (IllegalArgumentException e) {
-            System.out.println("No se pudo preparar una ubicación segura para el registro técnico.");
-            return;
+            throw new GoleaException("No se pudo preparar una ubicación segura para el registro técnico.", e);
         }
 
         // Al terminar, try-with-resources cierra el servicio y el fichero del registro.
@@ -465,8 +479,6 @@ public class Main {
             System.out.println("\nAcceso denegado: traducción disponible, sin cambiar permisos en la demostración.");
             System.out.println("Registro técnico: salida/golea/actividad1f/golea.log");
             System.out.println("Todos los casos han terminado. Vuelta al menú.");
-        } catch (GoleaException e) {
-            System.out.println(e.getMessage());
         }
     }
 

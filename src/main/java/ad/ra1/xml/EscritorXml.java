@@ -39,7 +39,20 @@ public class EscritorXml {
 
     // ================================================================ DOM
 
-    /** Crea un inventario nuevo construyendo el árbol DOM y volcándolo a un fichero. */
+    /** Prepara el escritor XML del inventario de referencia. */
+    public EscritorXml() {
+    }
+
+    /**
+     * Crea un inventario nuevo construyendo el árbol DOM y volcándolo a un fichero.
+     *
+     * @param destino ruta del fichero de salida
+     * @param fecha fecha que se escribe en la raíz
+     * @param productos lista de productos del inventario
+     * @throws IOException si falla el acceso al fichero
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws TransformerException si la transformación no puede completarse
+     */
     public void escribirConDom(Path destino, LocalDate fecha, List<Producto> productos)
             throws IOException, ParserConfigurationException, TransformerException {
         Document doc = XmlSeguro.fabricaDom().newDocumentBuilder().newDocument();
@@ -52,7 +65,17 @@ public class EscritorXml {
         guardar(doc, destino, gestor);
     }
 
-    /** Añade un producto a un inventario ya existente (lo lee, lo modifica en memoria y lo guarda). */
+    /**
+     * Añade un producto a un inventario ya existente (lo lee, lo modifica en memoria y lo guarda).
+     *
+     * @param fichero ruta del fichero
+     * @param nuevo producto que se quiere añadir
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws TransformerException si la transformación no puede completarse
+     * @throws IllegalArgumentException si el ID de producto ya existe
+     */
     public void anadirProducto(Path fichero, Producto nuevo)
             throws IOException, SAXException, ParserConfigurationException, TransformerException {
         Document doc = XmlSeguro.parsearDom(fichero);
@@ -63,7 +86,19 @@ public class EscritorXml {
         guardar(doc, fichero, gestor);
     }
 
-    /** Cambia el stock de un producto. Devuelve {@code false} si no existe ese id. */
+    /**
+     * Cambia el stock de un producto. Devuelve {@code false} si no existe ese id.
+     *
+     * @param fichero ruta del fichero
+     * @param id identificador del producto
+     * @param nuevoStock nueva cantidad de unidades
+     * @return {@code true} si se guardó el cambio o {@code false} si no existe el producto
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws TransformerException si la transformación no puede completarse
+     * @throws IllegalArgumentException si el stock es negativo
+     */
     public boolean actualizarStock(Path fichero, int id, int nuevoStock)
             throws IOException, SAXException, ParserConfigurationException, TransformerException {
         if (nuevoStock < 0) {
@@ -79,7 +114,17 @@ public class EscritorXml {
         return true;
     }
 
-    /** Elimina un producto. Devuelve {@code false} si no existe ese id. */
+    /**
+     * Elimina un producto. Devuelve {@code false} si no existe ese id.
+     *
+     * @param fichero ruta del fichero
+     * @param id identificador del producto
+     * @return {@code true} si se eliminó el producto o {@code false} si no existe
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws TransformerException si la transformación no puede completarse
+     */
     public boolean eliminarProducto(Path fichero, int id)
             throws IOException, SAXException, ParserConfigurationException, TransformerException {
         Document doc = XmlSeguro.parsearDom(fichero);
@@ -158,6 +203,12 @@ public class EscritorXml {
     /**
      * Crea un inventario nuevo escribiendo el XML «al vuelo» con StAX: no construye el árbol en memoria,
      * así que sirve para inventarios enormes.
+     *
+     * @param destino ruta del fichero de salida
+     * @param fecha fecha que se escribe en la raíz
+     * @param productos lista de productos del inventario
+     * @throws IOException si falla el acceso al fichero
+     * @throws XMLStreamException si el lector o escritor StAX rechaza la operación
      */
     public void escribirConStax(Path destino, LocalDate fecha, List<Producto> productos)
             throws IOException, XMLStreamException {

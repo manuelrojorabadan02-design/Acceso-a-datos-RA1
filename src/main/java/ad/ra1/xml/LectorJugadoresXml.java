@@ -30,6 +30,10 @@ import java.util.Map; // Asocia cada nombre de campo al texto leído.
 /** Lectura y consultas del XML de jugadores de Golea. */
 public final class LectorJugadoresXml {
 
+    /** Prepara el lector XML de jugadores. */
+    public LectorJugadoresXml() {
+    }
+
     /** Identifica un DOCTYPE rechazado por StAX y conserva la posición del evento. */
     public static final class DoctypeNoPermitidoException extends XMLStreamException {
 
@@ -42,9 +46,12 @@ public final class LectorJugadoresXml {
 
     /**
      * Carga el XML en un árbol DOM y devuelve los jugadores en orden de aparición.
+     * @param fichero ruta del fichero
+     * @return jugadores en el orden en que aparecen en el XML
      * @throws SAXException si el analizador rechaza el documento
      * @throws IOException si no se puede leer el fichero
      * @throws ParserConfigurationException si falla la configuración del analizador
+     * @throws IllegalArgumentException si un identificador o un campo del jugador falta o tiene un formato no válido
      */
     public List<Jugador> leerConDom(Path fichero) throws IOException, SAXException, ParserConfigurationException {
         // XmlSeguro cierra el flujo. El árbol y los jugadores construidos están en memoria.
@@ -66,8 +73,11 @@ public final class LectorJugadoresXml {
 
     /**
      * Lee el XML mediante eventos StAX sin construir un árbol y devuelve los jugadores en orden.
+     * @param fichero ruta del fichero
+     * @return jugadores en el orden en que aparecen en el XML
      * @throws XMLStreamException si el XML está mal formado o contiene un DOCTYPE
      * @throws IOException si no se puede abrir el fichero
+     * @throws IllegalArgumentException si un identificador o un campo del jugador falta o tiene un formato no válido
      */
     public List<Jugador> leerConStax(Path fichero) throws IOException, XMLStreamException {
         List<Jugador> jugadores = new ArrayList<>();
@@ -127,6 +137,16 @@ public final class LectorJugadoresXml {
     /**
      * Busca por el atributo id y devuelve el primer jugador que coincide o {@code null} si no existe.
      * Las excepciones de entrada, análisis y XPath se propagan a quien llama.
+     *
+     * @param fichero ruta del fichero
+     * @param id identificador buscado
+     * @return primer jugador con ese ID o {@code null} si no existe
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws XPathExpressionException si la consulta no se puede evaluar
+     * @throws XPathFactoryConfigurationException si no se puede configurar XPath
+     * @throws IllegalArgumentException si un identificador o un campo del jugador falta o tiene un formato no válido
      */
     public Jugador buscarPorId(Path fichero, int id)
             throws IOException, SAXException, ParserConfigurationException, XPathExpressionException,
@@ -142,6 +162,16 @@ public final class LectorJugadoresXml {
     /**
      * Devuelve en orden los jugadores cuya edad es estrictamente mayor que la indicada.
      * Las excepciones de entrada, análisis y XPath se propagan a quien llama.
+     *
+     * @param fichero ruta del fichero
+     * @param minimo edad que los jugadores deben superar
+     * @return jugadores que cumplen la condición, en el orden del XML
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws XPathExpressionException si la consulta no se puede evaluar
+     * @throws XPathFactoryConfigurationException si no se puede configurar XPath
+     * @throws IllegalArgumentException si un identificador o un campo del jugador falta o tiene un formato no válido
      */
     public List<Jugador> filtrarPorEdadMinima(Path fichero, int minimo)
             throws IOException, SAXException, ParserConfigurationException, XPathExpressionException,
@@ -199,7 +229,12 @@ public final class LectorJugadoresXml {
             this.valor = valor;
         }
 
-        /** Devuelve el número asociado a la variable solicitada, o null si es otra variable. */
+        /**
+         * Devuelve el número asociado a la variable solicitada, o null si es otra variable.
+         *
+         * @param solicitada nombre de la variable que pide XPath
+         * @return valor numérico o {@code null} si el nombre es distinto
+         */
         @Override
         public Object resolveVariable(QName solicitada) {
             if (nombre.equals(solicitada)) {

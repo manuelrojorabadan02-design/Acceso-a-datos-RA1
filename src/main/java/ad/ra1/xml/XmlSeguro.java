@@ -31,7 +31,12 @@ public final class XmlSeguro {
     private XmlSeguro() {
     }
 
-    /** Fábrica DOM segura. */
+    /**
+     * Fábrica DOM segura.
+     *
+     * @return fábrica DOM con acceso externo deshabilitado
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     */
     public static DocumentBuilderFactory fabricaDom() throws ParserConfigurationException {
         DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
         f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -42,7 +47,13 @@ public final class XmlSeguro {
         return f;
     }
 
-    /** Fábrica SAX segura. */
+    /**
+     * Fábrica SAX segura.
+     *
+     * @return fábrica SAX con DOCTYPE deshabilitado
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws SAXException si no se puede configurar una protección del analizador
+     */
     public static SAXParserFactory fabricaSax() throws ParserConfigurationException, SAXException {
         SAXParserFactory f = SAXParserFactory.newInstance();
         f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -54,6 +65,8 @@ public final class XmlSeguro {
      * Crea una fábrica StAX sin procesamiento de DTD ni acceso a entidades externas.
      * El lector puede recibir un evento DTD igualmente. Quien recorre los eventos
      * puede rechazarlo de forma explícita aunque la fábrica no procese la declaración.
+     *
+     * @return fábrica StAX con DTD y entidades externas deshabilitadas
      */
     public static XMLInputFactory fabricaStax() {
         XMLInputFactory f = XMLInputFactory.newFactory();
@@ -63,7 +76,12 @@ public final class XmlSeguro {
         return f;
     }
 
-    /** Fábrica de transformaciones (XSLT y escritura de DOM) segura. */
+    /**
+     * Fábrica de transformaciones (XSLT y escritura de DOM) segura.
+     *
+     * @return fábrica de transformadores con acceso externo bloqueado
+     * @throws TransformerConfigurationException si no se puede activar el procesamiento seguro
+     */
     public static TransformerFactory fabricaTransformer() throws TransformerConfigurationException {
         TransformerFactory f = TransformerFactory.newInstance();
         f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -72,14 +90,27 @@ public final class XmlSeguro {
         return f;
     }
 
-    /** Fábrica XPath segura. */
+    /**
+     * Fábrica XPath segura.
+     *
+     * @return fábrica XPath con procesamiento seguro
+     * @throws XPathFactoryConfigurationException si no se puede activar el procesamiento seguro
+     */
     public static XPathFactory fabricaXPath() throws XPathFactoryConfigurationException {
         XPathFactory f = XPathFactory.newInstance();
         f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
         return f;
     }
 
-    /** Lee un fichero XML y lo convierte en un árbol DOM (con la configuración segura). */
+    /**
+     * Lee un fichero XML y lo convierte en un árbol DOM (con la configuración segura).
+     *
+     * @param fichero ruta del fichero
+     * @return árbol DOM del documento
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     */
     public static Document parsearDom(Path fichero) throws IOException, SAXException, ParserConfigurationException {
         DocumentBuilder constructor = fabricaDom().newDocumentBuilder();
         constructor.setErrorHandler(new DefaultHandler()); // lanza el error, pero no imprime nada por consola

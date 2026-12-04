@@ -38,6 +38,7 @@ public final class ServicioGolea implements AutoCloseable {
 
     /**
      * Abre un registro técnico UTF-8 en el fichero indicado, en modo de añadir.
+     * @param rutaLog ruta del fichero de registro técnico
      * @throws GoleaException si no se puede preparar el registro
      */
     public ServicioGolea(Path rutaLog) throws GoleaException {
@@ -60,29 +61,67 @@ public final class ServicioGolea implements AutoCloseable {
         }
     }
 
-    /** Carga la plantilla con DOM y traduce los errores a {@link GoleaException}. */
+    /**
+     * Carga la plantilla con DOM y traduce los errores a {@link GoleaException}.
+     *
+     * @param fichero ruta del fichero
+     * @return jugadores en el orden del XML
+     * @throws GoleaException si falla la operación y el servicio traduce el error
+     */
     public List<Jugador> cargarDom(Path fichero) throws GoleaException {
         return ejecutar(Operacion.LEER_DOM, fichero, null);
     }
 
-    /** Carga la plantilla con StAX y traduce los errores a {@link GoleaException}. */
+    /**
+     * Carga la plantilla con StAX y traduce los errores a {@link GoleaException}.
+     *
+     * @param fichero ruta del fichero
+     * @return jugadores en el orden del XML
+     * @throws GoleaException si falla la operación y el servicio traduce el error
+     */
     public List<Jugador> cargarStax(Path fichero) throws GoleaException {
         return ejecutar(Operacion.LEER_STAX, fichero, null);
     }
 
-    /** Crea un fichero vacío. Si ya existe, informa sin cambiarlo. */
+    /**
+     * Crea un fichero vacío. Si ya existe, informa sin cambiarlo.
+     *
+     * @param fichero ruta del fichero vacío que se va a crear
+     * @throws GoleaException si falla la operación y el servicio traduce el error
+     */
     public void crearFichero(Path fichero) throws GoleaException {
         ejecutar(Operacion.CREAR_FICHERO, fichero, null);
     }
 
-    /** Añade un jugador. Si el ID ya existe, informa sin cambiar el XML. */
+    /**
+     * Añade un jugador. Si el ID ya existe, informa sin cambiar el XML.
+     *
+     * @param fichero ruta del fichero
+     * @param jugador jugador que se quiere añadir
+     * @throws GoleaException si falla la operación y el servicio traduce el error
+     */
     public void anadirJugador(Path fichero, Jugador jugador) throws GoleaException {
         ejecutar(Operacion.ANADIR_JUGADOR, fichero, jugador);
     }
 
-    /** Traduce y registra un fallo de E/S al preparar los ficheros de demostración. */
+    /**
+     * Traduce y registra un fallo de E/S al preparar los ficheros de demostración.
+     *
+     * @param causa fallo de entrada o salida durante la preparación
+     * @return excepción pública que conserva la causa
+     */
     public GoleaException falloDePreparacion(IOException causa) {
         return error("No se pudieron preparar o comprobar los ficheros de la demostración.", causa);
+    }
+
+    /**
+     * Registra un fallo técnico que llegó al menú sin traducir y prepara un mensaje general.
+     *
+     * @param causa excepción original que se guarda en el registro técnico
+     * @return excepción pública que conserva la causa
+     */
+    public GoleaException falloDeOperacion(Exception causa) {
+        return error("No se pudo completar la operación. El detalle está en el registro técnico.", causa);
     }
 
     private List<Jugador> ejecutar(Operacion operacion, Path fichero, Jugador jugador) throws GoleaException {

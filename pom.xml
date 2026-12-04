@@ -4,10 +4,10 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Coordenadas de TU proyecto (cámbialas por las tuyas) -->
-    <groupId>ad.ra1</groupId>
-    <artifactId>ad-ra1-ficheros</artifactId>
+    <groupId>ad.ra1.mrr</groupId>
+    <artifactId>golea-ra1</artifactId>
     <version>1.0</version>
+    <name>Golea - Acceso a Datos RA1</name>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

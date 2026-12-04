@@ -24,6 +24,10 @@ import java.util.Set; // Conserva los identificadores que ya se han visto.
 /** Escritura y modificación del XML de jugadores de Golea. */
 public final class EscritorJugadoresXml {
 
+    /** Prepara el escritor XML de Golea. */
+    public EscritorJugadoresXml() {
+    }
+
     /** Identifica un ID repetido sin que el servicio tenga que interpretar el texto del error. */
     public static final class IdDuplicadoException extends IllegalArgumentException {
 
@@ -38,6 +42,8 @@ public final class EscritorJugadoresXml {
 
     /**
      * Construye en memoria un árbol DOM con los jugadores y lo guarda en el destino.
+     * @param destino ruta del fichero de salida
+     * @param jugadores lista de jugadores en el orden de escritura
      * @throws IllegalArgumentException si la lista contiene algún identificador repetido
      * @throws IOException si falla el acceso al fichero
      * @throws ParserConfigurationException si no se puede preparar DOM
@@ -57,6 +63,8 @@ public final class EscritorJugadoresXml {
 
     /**
      * Escribe los jugadores mediante StAX en el orden de la lista, sin crear un árbol DOM.
+     * @param destino ruta del fichero de salida
+     * @param jugadores lista de jugadores en el orden de escritura
      * @throws IllegalArgumentException si la lista contiene algún identificador repetido
      * @throws IOException si falla el acceso al fichero
      * @throws XMLStreamException si falla la escritura del XML
@@ -94,8 +102,14 @@ public final class EscritorJugadoresXml {
 
     /**
      * Añade un jugador al final del XML existente y guarda el árbol actualizado.
+     * @param fichero ruta del fichero
+     * @param jugador jugador que se quiere añadir
      * @throws IllegalArgumentException si el ID ya existe. En ese caso el fichero queda intacto.
      * Las excepciones de lectura, configuración y escritura se propagan a quien llama.
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws TransformerException si la transformación no puede completarse
      */
     public void anadirJugador(Path fichero, Jugador jugador)
             throws IOException, SAXException, ParserConfigurationException, TransformerException {
@@ -109,9 +123,17 @@ public final class EscritorJugadoresXml {
 
     /**
      * Actualiza el dorsal del jugador identificado por su atributo id.
+     * @param fichero ruta del fichero
+     * @param id identificador del jugador
+     * @param nuevoDorsal número de camiseta que se va a guardar
      * @return true si se guardó el cambio, o false si el ID no existe
      * @throws IllegalArgumentException si el nuevo dorsal está fuera del intervalo de 1 a 99
      * Las excepciones de lectura, configuración y escritura se propagan a quien llama.
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws TransformerException si la transformación no puede completarse
+     * @throws IdDuplicadoException si el XML contiene varios jugadores con ese ID
      */
     public boolean actualizarDorsal(Path fichero, int id, int nuevoDorsal)
             throws IOException, SAXException, ParserConfigurationException, TransformerException {
@@ -134,8 +156,15 @@ public final class EscritorJugadoresXml {
 
     /**
      * Elimina el elemento jugador identificado por su atributo id.
+     * @param fichero ruta del fichero
+     * @param id identificador del jugador que se quiere eliminar
      * @return true si se guardó el cambio, o false si el ID no existe
      * Las excepciones de lectura, configuración y escritura se propagan a quien llama.
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws TransformerException si la transformación no puede completarse
+     * @throws IdDuplicadoException si el XML contiene varios jugadores con ese ID
      */
     public boolean eliminarJugador(Path fichero, int id)
             throws IOException, SAXException, ParserConfigurationException, TransformerException {

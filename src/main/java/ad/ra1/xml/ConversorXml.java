@@ -33,6 +33,10 @@ public class ConversorXml {
 
     private final GestorFicheros gestor = new GestorFicheros();
 
+    /** Prepara las conversiones de XML a otros formatos. */
+    public ConversorXml() {
+    }
+
     /**
      * Aplica una hoja XSLT, un conjunto de reglas para transformar XML, y guarda el resultado en disco.
      * La hoja decide si la salida se serializa como HTML o como texto plano.
@@ -40,6 +44,10 @@ public class ConversorXml {
      * @param xml     fichero XML de origen
      * @param hoja    hoja de estilo XSLT
      * @param destino fichero de salida
+     * @throws IOException si falla el acceso al fichero
+     * @throws SAXException si el documento XML no se puede analizar
+     * @throws ParserConfigurationException si no se puede configurar DOM
+     * @throws TransformerException si la transformación no puede completarse
      */
     public void transformar(Path xml, Path hoja, Path destino)
             throws IOException, SAXException, ParserConfigurationException, TransformerException {
@@ -63,7 +71,14 @@ public class ConversorXml {
         }
     }
 
-    /** Convierte el inventario XML a un fichero JSON. */
+    /**
+     * Convierte el inventario XML a un fichero JSON.
+     *
+     * @param xml ruta del XML de origen
+     * @param destino ruta del fichero de salida
+     * @throws IOException si falla el acceso al fichero
+     * @throws XMLStreamException si el lector o escritor StAX rechaza la operación
+     */
     public void aJson(Path xml, Path destino) throws IOException, XMLStreamException {
         List<Producto> productos = new LectorXml().leerConStax(xml);
         guardarJson(destino, construirJson(productos));
@@ -71,6 +86,8 @@ public class ConversorXml {
 
     /**
      * Lee los jugadores con StAX y guarda su JSON en UTF-8.
+     * @param xml ruta del XML de origen
+     * @param destino ruta del fichero de salida
      * @throws IOException si no se puede leer el origen o guardar el destino
      * @throws XMLStreamException si el analizador StAX rechaza el XML
      * @throws IllegalArgumentException si un jugador tiene una cuota no finita
@@ -82,6 +99,8 @@ public class ConversorXml {
 
     /**
      * Devuelve el JSON de Golea con sus seis campos por jugador y los valores numéricos sin comillas.
+     * @param jugadores lista de jugadores en el orden de escritura
+     * @return representación JSON de la plantilla
      * @throws IllegalArgumentException si una cuota no se puede representar como número JSON
      */
     public static String construirJsonJugadores(List<Jugador> jugadores) {
@@ -118,7 +137,12 @@ public class ConversorXml {
         }
     }
 
-    /** Construye el texto JSON de una lista de productos (un objeto por línea). */
+    /**
+     * Construye el texto JSON de una lista de productos (un objeto por línea).
+     *
+     * @param productos lista de productos del inventario
+     * @return representación JSON del inventario
+     */
     public static String construirJson(List<Producto> productos) {
         StringBuilder sb = new StringBuilder();
         sb.append("{\n  \"productos\": [\n");
@@ -137,7 +161,12 @@ public class ConversorXml {
         return sb.toString();
     }
 
-    /** Escapa un texto para meterlo entre comillas en JSON (comillas, barra invertida y caracteres de control). */
+    /**
+     * Escapa un texto para meterlo entre comillas en JSON (comillas, barra invertida y caracteres de control).
+     *
+     * @param texto contenido que se va a incluir en una cadena JSON
+     * @return contenido escapado, sin las comillas que lo delimitan
+     */
     public static String escaparJson(String texto) {
         StringBuilder sb = new StringBuilder(texto.length() + 8);
         for (char c : texto.toCharArray()) {

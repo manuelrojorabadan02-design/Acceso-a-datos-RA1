@@ -24,10 +24,17 @@ public final class AccesoJugadores {
     // Antes del dorsal hay un int y dos textos de 20 unidades de 2 bytes cada uno.
     private static final int OFFSET_DORSAL = Integer.BYTES + 2 * CARACTERES_TEXTO * Character.BYTES;
 
+    /** Prepara el acceso a los ficheros de jugadores. */
+    public AccesoJugadores() {
+    }
+
     /** Bytes por registro, incluidos el dorsal, la edad y la cuota que siguen a los textos. */
     public static final int TAM_REGISTRO = OFFSET_DORSAL + 2 * Integer.BYTES + Double.BYTES;
 
-    /** Lee el CSV en UTF-8 y devuelve una lista de jugadores en memoria.
+    /**
+     * Lee el CSV en UTF-8 y devuelve una lista de jugadores en memoria.
+     * @param fichero ruta del fichero
+     * @return jugadores en el orden de las filas
      * @throws IOException si falla la lectura o la cabecera o una fila tiene un formato incorrecto
      */
     public List<Jugador> leerCsv(Path fichero) throws IOException {
@@ -64,7 +71,10 @@ public final class AccesoJugadores {
         return jugadores;
     }
 
-    /** Guarda los jugadores como registros fijos en disco. Sustituye el binario si ya existe.
+    /**
+     * Guarda los jugadores como registros fijos en disco. Sustituye el binario si ya existe.
+     * @param fichero ruta del fichero
+     * @param jugadores lista de jugadores en el orden de escritura
      * @throws IllegalArgumentException si un jugador contiene valores no admitidos por el formato
      * @throws IOException si falla la escritura
      */
@@ -87,7 +97,10 @@ public final class AccesoJugadores {
         }
     }
 
-    /** Lee el binario de principio a fin y devuelve los jugadores en memoria.
+    /**
+     * Lee el binario de principio a fin y devuelve los jugadores en memoria.
+     * @param fichero ruta del fichero
+     * @return jugadores en el orden del fichero
      * @throws IOException si falla la lectura o hay un registro incompleto
      */
     public List<Jugador> leerBinario(Path fichero) throws IOException {
@@ -103,7 +116,11 @@ public final class AccesoJugadores {
         return jugadores;
     }
 
-    /** Lee directamente el registro indicado mediante un índice que empieza en cero.
+    /**
+     * Lee directamente el registro indicado mediante un índice que empieza en cero.
+     * @param fichero ruta del fichero
+     * @param indice posición del registro, empezando en cero
+     * @return jugador del registro indicado
      * @throws IndexOutOfBoundsException si el índice no corresponde a un registro
      * @throws IOException si falla la lectura o el fichero tiene un registro incompleto
      */
@@ -114,7 +131,11 @@ public final class AccesoJugadores {
         }
     }
 
-    /** Sobrescribe los cuatro bytes del dorsal del registro indicado.
+    /**
+     * Sobrescribe los cuatro bytes del dorsal del registro indicado.
+     * @param fichero ruta del fichero
+     * @param indice posición del registro, empezando en cero
+     * @param dorsal nuevo número de camiseta
      * @throws IllegalArgumentException si el dorsal está fuera del intervalo de 1 a 99
      * @throws IndexOutOfBoundsException si el índice no corresponde a un registro
      * @throws IOException si falla el acceso o el fichero tiene un registro incompleto

@@ -30,9 +30,14 @@ import java.util.List;
  */
 public final class GestorFicheros {
 
+    /** Prepara un gestor para operar con rutas y ficheros. */
+    public GestorFicheros() {
+    }
+
     /**
      * Crea un directorio y los directorios intermedios que falten en disco.
      *
+     * @param directorio ruta del directorio que se quiere crear
      * @return la ruta recibida, incluso si el directorio ya existía
      * @throws IOException si no se puede crear el directorio
      */
@@ -43,6 +48,7 @@ public final class GestorFicheros {
     /**
      * Crea un fichero vacío en disco y los directorios intermedios que falten.
      *
+     * @param fichero ruta del fichero
      * @return la ruta del fichero creado
      * @throws IOException si no se puede crear el fichero o si ya existe
      */
@@ -58,6 +64,8 @@ public final class GestorFicheros {
      * Copia un fichero al destino indicado.
      *
      * @param sobrescribir permite reemplazar un destino existente
+     * @param origen ruta de la entrada de origen
+     * @param destino ruta de destino
      * @return la ruta de la copia
      * @throws IOException si falla la copia o el destino ya existe y no se permite reemplazarlo
      */
@@ -73,6 +81,8 @@ public final class GestorFicheros {
      * Mueve un fichero o directorio. Si cambia solo el nombre, lo renombra.
      *
      * @param sobrescribir permite reemplazar un destino existente
+     * @param origen ruta de la entrada de origen
+     * @param destino ruta de destino
      * @return la ruta de destino
      * @throws IOException si falla el movimiento o el destino ya existe y no se permite reemplazarlo
      */
@@ -86,6 +96,7 @@ public final class GestorFicheros {
     /**
      * Elimina un fichero o un directorio vacío.
      *
+     * @param ruta entrada que se quiere eliminar
      * @return {@code true} si existía y se ha borrado
      * @throws java.nio.file.DirectoryNotEmptyException si es un directorio con contenido
      * @throws IOException si el sistema de ficheros impide el borrado
@@ -98,6 +109,7 @@ public final class GestorFicheros {
      * Borra la ruta y todo su contenido sin pasar por la papelera.
      * Si la ruta no existe, termina. Si encuentra un enlace simbólico, borra el enlace.
      *
+     * @param raiz raíz que se quiere borrar
      * @throws IOException si falla la lectura de un directorio o el borrado de una entrada
      */
     public void eliminarRecursivo(Path raiz) throws IOException {
@@ -114,6 +126,7 @@ public final class GestorFicheros {
     /**
      * Lista las entradas directas de un directorio, ordenadas por nombre.
      *
+     * @param directorio directorio que se quiere listar
      * @return una lista de rutas en memoria
      * @throws IOException si no se puede abrir o leer el directorio
      */
@@ -124,6 +137,8 @@ public final class GestorFicheros {
     /**
      * Busca las entradas directas cuyo nombre coincide con el patrón glob.
      *
+     * @param directorio directorio de partida
+     * @param patronGlob patrón aplicado al nombre de las entradas
      * @return una lista ordenada con las rutas encontradas
      * @throws IOException si no se puede abrir o leer el directorio
      */
@@ -149,6 +164,8 @@ public final class GestorFicheros {
     /**
      * Busca ficheros regulares en la ruta y sus subdirectorios por nombre, sin seguir enlaces.
      *
+     * @param directorio directorio de partida
+     * @param patronGlob patrón aplicado al nombre de las entradas
      * @return una lista ordenada con las rutas que coinciden con el patrón glob
      * @throws IOException si no se puede consultar una entrada
      */
@@ -176,6 +193,7 @@ public final class GestorFicheros {
     /**
      * Calcula el tamaño en bytes de los ficheros regulares de la ruta y sus subdirectorios.
      *
+     * @param directorio raíz del recuento en disco
      * @return la suma de tamaños, sin contar enlaces simbólicos
      * @throws IOException si no se puede consultar una entrada
      */
@@ -197,6 +215,7 @@ public final class GestorFicheros {
     /**
      * Consulta el nombre, tipo, tamaño, fecha de modificación y acceso de una ruta.
      *
+     * @param ruta entrada cuyos atributos se consultan
      * @return un texto con los atributos del fichero o directorio
      * @throws IOException si no se pueden leer los atributos
      */
@@ -220,6 +239,8 @@ public final class GestorFicheros {
      * Por eso se comprueban por separado las entradas existentes de la ruta.
      * La comprobación refleja el estado del sistema de ficheros en ese momento.
      *
+     * @param base directorio permitido
+     * @param relativa ruta que se quiere resolver
      * @return la ruta absoluta normalizada, aunque el fichero todavía no exista
      * @throws IllegalArgumentException si la ruta sale de la base o no se puede validar
      */
@@ -251,7 +272,13 @@ public final class GestorFicheros {
 
     // ----------------------------------------------------------- escritura segura (se usa desde XML)
 
-    /** Crea un fichero temporal en el MISMO directorio que el destino (condición para poder moverlo de forma atómica). */
+    /**
+     * Crea un fichero temporal en el MISMO directorio que el destino (condición para poder moverlo de forma atómica).
+     *
+     * @param destino ruta del fichero de salida
+     * @return ruta del fichero temporal creado
+     * @throws IOException si falla el acceso al fichero
+     */
     public Path crearTemporalJuntoA(Path destino) throws IOException {
         Path padre = destino.toAbsolutePath().getParent();
         Files.createDirectories(padre);
@@ -261,6 +288,10 @@ public final class GestorFicheros {
     /**
      * Sustituye el destino por el temporal. Si el sistema de ficheros lo permite, la sustitución es atómica:
      * quien lea el destino verá el contenido antiguo o el nuevo completo, nunca un fichero a medias.
+     *
+     * @param temporal ruta del fichero ya escrito y cerrado
+     * @param destino ruta que se va a sustituir
+     * @throws IOException si falla el acceso al fichero
      */
     public void reemplazar(Path temporal, Path destino) throws IOException {
         try {
